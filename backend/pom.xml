@@ -117,6 +117,11 @@
       <version>${javaparser.version}</version>
     </dependency>
 
+    <!-- Evaluation datasets are YAML (ADR-0011); the version comes from Spring Boot's Jackson BOM -->
+    <dependency>
+      <groupId>tools.jackson.dataformat</groupId>
+      <artifactId>jackson-dataformat-yaml</artifactId>
+    </dependency>
     <!-- Modules and null-safety (ADR-0001, JAVA-2) -->
     <dependency>
       <groupId>org.springframework.modulith</groupId>

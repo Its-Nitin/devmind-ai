@@ -1,0 +1,17 @@
+# Evaluation runs (ADR-0011, TEST-11): add to the profile that has the database, e.g. "local,eval". The runner
+# evaluates once and exits. Only this profile may call real models from a run (AI-11). See CLAUDE.md for the command.
+server:
+  port: 0 # a run starts the whole app; a random port can't clash with a backend that's already up
+
+devmind:
+  evaluation: # EvaluationProperties; override with --devmind.evaluation.<name>=<value>
+    dataset: ../evaluation/datasets/qa-petclinic-rest.yaml # relative to backend/, Maven's working directory
+    mode: retrieval
+    config-name: hybrid
+    split: dev
+    # project-id: the project the target is indexed in; no default, every run names it
+    owner-email: demo@devmind.local
+    reports-directory: ../evaluation/reports
+    repository-root: ..
+    index-timeout: 2h # a cold PetClinic index embeds ~840 chunks on CPU
+    index-poll-interval: 5s

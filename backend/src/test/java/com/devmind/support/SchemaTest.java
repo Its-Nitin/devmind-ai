@@ -75,7 +75,8 @@ class SchemaTest {
                         "code_symbol",
                         "code_chunk",
                         "embedding_model",
-                        "chunk_embedding");
+                        "chunk_embedding",
+                        "evaluation_run");
         assertThat(extensions).contains("vector", "pg_trgm", "citext");
     }
 
@@ -102,6 +103,11 @@ class SchemaTest {
                         INSERT INTO chunk_embedding (chunk_id, embedding_model_id, embedding)
                         SELECT id, ?, array_fill(0.5::real, ARRAY[1024])::vector FROM code_chunk WHERE file_blob_id = ?
                         """).params(modelId, blobId).update();
+        jdbc.sql("""
+                        INSERT INTO evaluation_run (project_id, dataset, dataset_hash, mode, config_name, split, config,
+                                                    metrics, report_path, created_at)
+                        VALUES (?, 'd.yaml', ?, 'RETRIEVAL', 'hybrid', 'DEV', '{}', '{}', 'r.json', now())
+                        """).params(projectId, "0".repeat(64)).update();
 
         jdbc.sql("DELETE FROM project WHERE id = ?").param(projectId).update();
 
@@ -116,6 +122,8 @@ class SchemaTest {
         assertThat(count("SELECT count(*) FROM code_chunk WHERE file_blob_id = ?", blobId))
                 .isZero();
         assertThat(count("SELECT count(*) FROM chunk_embedding WHERE embedding_model_id = ?", modelId))
+                .isZero();
+        assertThat(count("SELECT count(*) FROM evaluation_run WHERE project_id = ?", projectId))
                 .isZero();
     }
 
