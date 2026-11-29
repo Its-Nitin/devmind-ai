@@ -16,13 +16,13 @@
 | # | Step | PR | Time | Done |
 |---|---|---|---|---|
 | 1 | `ai` module: `EmbeddingPort` + Ollama adapter + fake | `feat/ai-embedding-port` | 2 h | ☑ |
-| 2 | Embedding schema + embedding phase in indexing | `feat/indexing-embeddings` | 2–3 h | ☐ |
-| 3 | Retrievers: lexical, vector, symbol | `feat/retrieval-retrievers` | 3 h | ☐ |
-| 4 | Fusion, packing, `RetrievalApi`, debug endpoint | `feat/retrieval-fusion` | 2 h | ☐ |
-| 5 | Evaluation module: dataset, matcher, metrics, reports | `feat/evaluation-runner` | 3–4 h | ☐ |
-| 6 | Experiment A: vector vs lexical vs hybrid | `eval/experiment-a` | 1–2 h | ☐ |
-| 7 | Failure analysis + dataset growth to 35–40 | `eval/dataset-v2` | 2 h | ☐ |
-| 8 | Close out M3 | — | 30 min | ☐ |
+| 2 | Embedding schema + embedding phase in indexing | `feat/indexing-embeddings` | 2–3 h | ☑ |
+| 3 | Retrievers: lexical, vector, symbol | `feat/retrieval-retrievers` | 3 h | ☑ |
+| 4 | Fusion, packing, `RetrievalApi`, debug endpoint | `feat/retrieval-fusion` | 2 h | ☑ |
+| 5 | Evaluation module: dataset, matcher, metrics, reports | `feat/evaluation-runner` | 3–4 h | ☑ |
+| 6 | Experiment A: vector vs lexical vs hybrid | `eval/experiment-a` | 1–2 h | ☑ |
+| 7 | Failure analysis + dataset growth to 35–40 | `eval/dataset-v2` | 2 h | ☑ |
+| 8 | Close out M3 | — | 30 min | ☑ (tag `m3` by the owner) |
 
 ---
 
@@ -260,13 +260,13 @@ Then:
 ## Step 8 — Close out M3 (30 min)
 
 ### Exit checklist (from PLAN.md M3)
-- [ ] Embeddings persisted with model + digest; re-indexing reuses embeddings
-- [ ] Lexical, vector and symbol retrievers with revision-isolation tests
-- [ ] RRF fusion + packer; every parameter in `RetrievalConfig`
-- [ ] Evaluation runner (profile `eval`) writes JSON + MD reports with full reproducibility headers
-- [ ] **Experiment A** committed: 4 configs on dev + hybrid on holdout, with failure analysis
-- [ ] Dataset v2: 35–40 questions
-- [ ] No LLM call anywhere in the codebase yet
+- [x] Embeddings persisted with model + digest; re-indexing reuses embeddings
+- [x] Lexical, vector and symbol retrievers with revision-isolation tests
+- [x] RRF fusion + packer; every parameter in `RetrievalConfig` (graph expansion arrives with M5)
+- [x] Evaluation runner (profile `eval`) writes JSON + MD reports with full reproducibility headers
+- [x] **Experiment A** committed: 4 configs on dev + hybrid on holdout, with failure analysis ([experiment-a.md](../../evaluation/reports/experiment-a.md))
+- [x] Dataset v2: 35–40 questions (37)
+- [x] No LLM call anywhere in the codebase yet
 
 ### Wrap-up
 Devlog entry with the headline numbers, "Current milestone" → M4, tag `m3` (with the tag message linking `experiment-a.md`).

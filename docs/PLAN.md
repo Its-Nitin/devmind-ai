@@ -124,13 +124,13 @@ M0 closed 2026-11-07 (tag `m0`). Results and deviations are in [devlog.md](devlo
 **Exit:** index PetClinic at a pinned SHA; *"OwnerController" → correct file, qualified name, line range, source*. Re-indexing the same SHA is a no-op. Indexing a second SHA only re-parses changed blobs.
 
 ### M3 — Retrieval + evaluation harness (15–20 h)
-- [ ] `EmbeddingModel` port + Ollama adapter. Batch embedding, persisted in `chunk_embedding` with `embedding_model_id`, plus an HNSW index.
-- [ ] Lexical retriever (FTS over identifier-split `search_tsv`), vector retriever, symbol retriever, and RRF fusion (k = 60). Every parameter lives in configuration.
-- [ ] `POST /api/projects/{id}/retrieve` (debug endpoint returning ranked evidence with per-retriever ranks).
-- [ ] Evaluation runner (`evaluation` module, run with `./mvnw -pl backend spring-boot:run -Dspring-boot.run.profiles=eval …` or a CLI runner). It reads `evaluation/datasets/*.yaml` and writes `evaluation/reports/<timestamp>-<config>.json` plus `.md`.
-- [ ] Metrics: Recall@5, Recall@10, MRR, per category.
-- [ ] **Experiment A: vector-only vs lexical-only vs hybrid.** Commit the report.
-- [ ] Grow the dataset to 35–40 questions.
+- [x] `EmbeddingModel` port + Ollama adapter. Batch embedding, persisted in `chunk_embedding` with `embedding_model_id`, plus an HNSW index.
+- [x] Lexical retriever (FTS over identifier-split `search_tsv`), vector retriever, symbol retriever, and RRF fusion (k = 60). Every parameter lives in configuration.
+- [x] `POST /api/projects/{id}/retrieve` (debug endpoint returning ranked evidence with per-retriever ranks).
+- [x] Evaluation runner (`evaluation` module, run with `./mvnw -pl backend spring-boot:run -Dspring-boot.run.profiles=eval …` or a CLI runner). It reads `evaluation/datasets/*.yaml` and writes `evaluation/reports/<timestamp>-<config>.json` plus `.md`.
+- [x] Metrics: Recall@5, Recall@10, MRR, per category.
+- [x] **Experiment A: vector-only vs lexical-only vs hybrid.** Commit the report.
+- [x] Grow the dataset to 35–40 questions.
 
 **Exit:** a committed retrieval report with real numbers for three configurations. No LLM has been called yet.
 

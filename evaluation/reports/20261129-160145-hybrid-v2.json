@@ -1,0 +1,1534 @@
+{
+  "header" : {
+    "devmindCommit" : "b3aa521aee4fb9efa31b2363d338b5eac197645c",
+    "devmindDirty" : true,
+    "createdAt" : "2026-11-29T16:01:45.619224500Z",
+    "mode" : "RETRIEVAL",
+    "configName" : "hybrid-v2",
+    "dataset" : "../evaluation/datasets/qa-petclinic-rest.yaml",
+    "datasetVersion" : 2,
+    "datasetSha256" : "8e90769899d46e7bc4d3cd60e031b2d1bdbf8ac7d7ef8f782ce78d1bde536995",
+    "split" : "HOLDOUT",
+    "target" : "petclinic-rest",
+    "revisions" : [ {
+      "commitSha" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+      "indexConfigHash" : "0edb0d3fe111d04180908e32e55e9ac99ee18cbabf019016e4f50ada2449844e"
+    } ],
+    "embeddingModel" : {
+      "provider" : "ollama",
+      "name" : "mxbai-embed-large",
+      "dimensions" : 1024,
+      "digest" : "468836162de7f81e041c43663fedbbba921dcea9b9fefea135685a39b2d83dd8"
+    },
+    "retrievalConfig" : {
+      "retrievers" : [ "LEXICAL", "VECTOR", "SYMBOL" ],
+      "topNPerRetriever" : 30,
+      "rrfK" : 60,
+      "finalK" : 12,
+      "contextBudgetTokens" : 6000,
+      "retrieverTimeout" : "PT1M",
+      "lexical" : {
+        "orFallback" : true,
+        "orFallbackBelow" : 10,
+        "orStopWords" : [ "a", "about", "after", "all", "also", "an", "and", "any", "are", "as", "at", "be", "been", "before", "being", "but", "by", "can", "could", "did", "do", "does", "doing", "done", "each", "false", "for", "from", "had", "has", "have", "how", "i", "if", "in", "into", "is", "it", "its", "me", "my", "not", "of", "or", "our", "should", "so", "some", "such", "than", "that", "the", "their", "them", "then", "there", "these", "they", "this", "those", "through", "to", "too", "true", "was", "we", "were", "what", "when", "where", "which", "while", "who", "whom", "why", "will", "with", "would", "you", "your" ],
+        "rankNormalization" : 1
+      },
+      "vector" : {
+        "efSearch" : 100,
+        "iterativeScan" : "RELAXED_ORDER"
+      },
+      "symbol" : {
+        "similarityThreshold" : 0.4,
+        "shortQueryWords" : 3,
+        "maxTerms" : 8
+      }
+    },
+    "complete" : true
+  },
+  "summary" : {
+    "overall" : {
+      "questions" : 8,
+      "recallAt5" : {
+        "hits" : 6,
+        "total" : 8
+      },
+      "recallAt10" : {
+        "hits" : 7,
+        "total" : 8
+      },
+      "fullRecallAt10" : {
+        "hits" : 5,
+        "total" : 8
+      },
+      "mrr" : 0.6010416666666667,
+      "evidenceRecall" : {
+        "hits" : 8,
+        "total" : 8
+      }
+    },
+    "byCategory" : {
+      "symbol_lookup" : {
+        "questions" : 2,
+        "recallAt5" : {
+          "hits" : 2,
+          "total" : 2
+        },
+        "recallAt10" : {
+          "hits" : 2,
+          "total" : 2
+        },
+        "fullRecallAt10" : {
+          "hits" : 2,
+          "total" : 2
+        },
+        "mrr" : 1.0,
+        "evidenceRecall" : {
+          "hits" : 2,
+          "total" : 2
+        }
+      },
+      "explanation" : {
+        "questions" : 2,
+        "recallAt5" : {
+          "hits" : 1,
+          "total" : 2
+        },
+        "recallAt10" : {
+          "hits" : 1,
+          "total" : 2
+        },
+        "fullRecallAt10" : {
+          "hits" : 1,
+          "total" : 2
+        },
+        "mrr" : 0.5208333333333334,
+        "evidenceRecall" : {
+          "hits" : 2,
+          "total" : 2
+        }
+      },
+      "cross_file_trace" : {
+        "questions" : 2,
+        "recallAt5" : {
+          "hits" : 1,
+          "total" : 2
+        },
+        "recallAt10" : {
+          "hits" : 2,
+          "total" : 2
+        },
+        "fullRecallAt10" : {
+          "hits" : 0,
+          "total" : 2
+        },
+        "mrr" : 0.55,
+        "evidenceRecall" : {
+          "hits" : 2,
+          "total" : 2
+        }
+      },
+      "dependency_callers" : {
+        "questions" : 2,
+        "recallAt5" : {
+          "hits" : 2,
+          "total" : 2
+        },
+        "recallAt10" : {
+          "hits" : 2,
+          "total" : 2
+        },
+        "fullRecallAt10" : {
+          "hits" : 2,
+          "total" : 2
+        },
+        "mrr" : 0.3333333333333333,
+        "evidenceRecall" : {
+          "hits" : 2,
+          "total" : 2
+        }
+      }
+    },
+    "abstentionQuestions" : 0,
+    "incompleteQuestions" : 0,
+    "latency" : {
+      "p50Millis" : 208,
+      "p95Millis" : 281,
+      "maxMillis" : 281
+    }
+  },
+  "questions" : [ {
+    "id" : "q003",
+    "category" : "symbol_lookup",
+    "split" : "holdout",
+    "revision" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+    "question" : "Where is the endpoint that lists owners page by page implemented?",
+    "mustAbstain" : false,
+    "pass" : true,
+    "score" : {
+      "firstHitRank" : 1,
+      "expected" : [ {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v2/OwnerRestControllerV2.java",
+          "symbol" : "OwnerRestControllerV2#listOwnersPage(String, Integer, Integer)",
+          "lines" : "31-40"
+        },
+        "bestRank" : 1,
+        "evidenceId" : "E1",
+        "retrieverRanks" : {
+          "LEXICAL" : 1,
+          "VECTOR" : 5
+        }
+      } ]
+    },
+    "top" : [ {
+      "rank" : 1,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v2/OwnerRestControllerV2.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v2.OwnerRestControllerV2#listOwnersPage(String,Integer,Integer)",
+      "startLine" : 31,
+      "endLine" : 40,
+      "fusedScore" : 0.03177805800756621,
+      "ranks" : {
+        "LEXICAL" : 1,
+        "VECTOR" : 5
+      },
+      "expected" : true
+    }, {
+      "rank" : 2,
+      "path" : "src/main/resources/openapi.yml",
+      "symbol" : null,
+      "startLine" : 101,
+      "endLine" : 160,
+      "fusedScore" : 0.031544957774465976,
+      "ranks" : {
+        "LEXICAL" : 6,
+        "VECTOR" : 1
+      },
+      "expected" : false
+    }, {
+      "rank" : 3,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/jdbc/JdbcOwnerRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.jdbc.JdbcOwnerRepositoryImpl#findByLastName(String,Pageable)",
+      "startLine" : 94,
+      "endLine" : 112,
+      "fusedScore" : 0.0304147465437788,
+      "ranks" : {
+        "LEXICAL" : 10,
+        "VECTOR" : 2
+      },
+      "expected" : false
+    }, {
+      "rank" : 4,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/jdbc/JdbcOwnerRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.jdbc.JdbcOwnerRepositoryImpl#findAll(Pageable)",
+      "startLine" : 195,
+      "endLine" : 211,
+      "fusedScore" : 0.030330882352941176,
+      "ranks" : {
+        "LEXICAL" : 8,
+        "VECTOR" : 4
+      },
+      "expected" : false
+    }, {
+      "rank" : 5,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v2/OwnerRestControllerV2.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v2.OwnerRestControllerV2",
+      "startLine" : 18,
+      "endLine" : 41,
+      "fusedScore" : 0.02878726010616578,
+      "ranks" : {
+        "LEXICAL" : 2,
+        "VECTOR" : 19
+      },
+      "expected" : true
+    }, {
+      "rank" : 6,
+      "path" : "src/main/resources/openapi.yml",
+      "symbol" : null,
+      "startLine" : 2051,
+      "endLine" : 2110,
+      "fusedScore" : 0.028782894736842105,
+      "ranks" : {
+        "LEXICAL" : 4,
+        "VECTOR" : 16
+      },
+      "expected" : false
+    }, {
+      "rank" : 7,
+      "path" : "src/test/java/org/springframework/samples/petclinic/rest/controller/V2RestControllersTests.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.V2RestControllersTests#testGetOwnersPageSuccess()",
+      "startLine" : 96,
+      "endLine" : 115,
+      "fusedScore" : 0.026709401709401708,
+      "ranks" : {
+        "LEXICAL" : 12,
+        "VECTOR" : 18
+      },
+      "expected" : false
+    }, {
+      "rank" : 8,
+      "path" : "src/test/java/org/springframework/samples/petclinic/service/clinicService/AbstractClinicServiceTests.java",
+      "symbol" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindOwnersPageByLastName()",
+      "startLine" : 359,
+      "endLine" : 367,
+      "fusedScore" : 0.026709401709401708,
+      "ranks" : {
+        "LEXICAL" : 18,
+        "VECTOR" : 12
+      },
+      "expected" : false
+    }, {
+      "rank" : 9,
+      "path" : "src/test/java/org/springframework/samples/petclinic/service/clinicService/AbstractClinicServiceTests.java",
+      "symbol" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindOwnersPage()",
+      "startLine" : 349,
+      "endLine" : 357,
+      "fusedScore" : 0.026500526500526502,
+      "ranks" : {
+        "LEXICAL" : 17,
+        "VECTOR" : 14
+      },
+      "expected" : false
+    }, {
+      "rank" : 10,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/OwnerRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.OwnerRestControllerV1#listOwners(String)",
+      "startLine" : 74,
+      "endLine" : 87,
+      "fusedScore" : 0.026132699813337858,
+      "ranks" : {
+        "LEXICAL" : 23,
+        "VECTOR" : 11
+      },
+      "expected" : false
+    } ],
+    "lexicalMode" : "OR",
+    "runs" : [ {
+      "retriever" : "LEXICAL",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 35,
+      "errorCode" : null
+    }, {
+      "retriever" : "VECTOR",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 188,
+      "errorCode" : null
+    }, {
+      "retriever" : "SYMBOL",
+      "status" : "OK",
+      "hits" : 0,
+      "millis" : 0,
+      "errorCode" : null
+    } ],
+    "latencyMillis" : 230
+  }, {
+    "id" : "q006",
+    "category" : "explanation",
+    "split" : "holdout",
+    "revision" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+    "question" : "How does the API turn validation failures in a request body into an error response?",
+    "mustAbstain" : false,
+    "pass" : true,
+    "score" : {
+      "firstHitRank" : 1,
+      "expected" : [ {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/rest/advice/ExceptionControllerAdvice.java",
+          "symbol" : "ExceptionControllerAdvice#handleMethodArgumentNotValidException(MethodArgumentNotValidException, HttpServletRequest)",
+          "lines" : "117-148"
+        },
+        "bestRank" : 1,
+        "evidenceId" : "E1",
+        "retrieverRanks" : {
+          "LEXICAL" : 1,
+          "VECTOR" : 2
+        }
+      }, {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/rest/advice/ExceptionControllerAdvice.java",
+          "symbol" : "ExceptionControllerAdvice#detailBuild(Exception, HttpStatus, StringBuffer, String)",
+          "lines" : "63-71"
+        },
+        "bestRank" : 7,
+        "evidenceId" : "E7",
+        "retrieverRanks" : {
+          "LEXICAL" : 3,
+          "VECTOR" : 20
+        }
+      } ]
+    },
+    "top" : [ {
+      "rank" : 1,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/advice/ExceptionControllerAdvice.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.advice.ExceptionControllerAdvice#handleMethodArgumentNotValidException(MethodArgumentNotValidException,HttpServletRequest)",
+      "startLine" : 110,
+      "endLine" : 148,
+      "fusedScore" : 0.03252247488101534,
+      "ranks" : {
+        "LEXICAL" : 1,
+        "VECTOR" : 2
+      },
+      "expected" : true
+    }, {
+      "rank" : 2,
+      "path" : "src/main/resources/openapi.yml",
+      "symbol" : null,
+      "startLine" : 1901,
+      "endLine" : 1960,
+      "fusedScore" : 0.031544957774465976,
+      "ranks" : {
+        "LEXICAL" : 6,
+        "VECTOR" : 1
+      },
+      "expected" : false
+    }, {
+      "rank" : 3,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/BindingErrorsResponse.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.BindingErrorsResponse#addBodyIdError(Integer,String)",
+      "startLine" : 55,
+      "endLine" : 62,
+      "fusedScore" : 0.030798389007344232,
+      "ranks" : {
+        "LEXICAL" : 7,
+        "VECTOR" : 3
+      },
+      "expected" : false
+    }, {
+      "rank" : 4,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/advice/ExceptionControllerAdvice.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.advice.ExceptionControllerAdvice#handleDataIntegrityViolationException(DataIntegrityViolationException,HttpServletRequest)",
+      "startLine" : 89,
+      "endLine" : 108,
+      "fusedScore" : 0.028958333333333336,
+      "ranks" : {
+        "LEXICAL" : 4,
+        "VECTOR" : 15
+      },
+      "expected" : false
+    }, {
+      "rank" : 5,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 701,
+      "endLine" : 760,
+      "fusedScore" : 0.028814262023217248,
+      "ranks" : {
+        "LEXICAL" : 12,
+        "VECTOR" : 7
+      },
+      "expected" : false
+    }, {
+      "rank" : 6,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 1751,
+      "endLine" : 1810,
+      "fusedScore" : 0.028577260665441927,
+      "ranks" : {
+        "LEXICAL" : 11,
+        "VECTOR" : 9
+      },
+      "expected" : false
+    }, {
+      "rank" : 7,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/advice/ExceptionControllerAdvice.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.advice.ExceptionControllerAdvice",
+      "startLine" : 39,
+      "endLine" : 150,
+      "fusedScore" : 0.028373015873015873,
+      "ranks" : {
+        "LEXICAL" : 3,
+        "VECTOR" : 20
+      },
+      "expected" : true
+    }, {
+      "rank" : 8,
+      "path" : "src/main/resources/openapi.yml",
+      "symbol" : null,
+      "startLine" : 1851,
+      "endLine" : 1910,
+      "fusedScore" : 0.027692895339954164,
+      "ranks" : {
+        "LEXICAL" : 8,
+        "VECTOR" : 17
+      },
+      "expected" : false
+    }, {
+      "rank" : 9,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/advice/ExceptionControllerAdvice.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.advice.ExceptionControllerAdvice#handleGeneralException(Exception,HttpServletRequest)",
+      "startLine" : 73,
+      "endLine" : 87,
+      "fusedScore" : 0.027623285131627734,
+      "ranks" : {
+        "LEXICAL" : 2,
+        "VECTOR" : 27
+      },
+      "expected" : false
+    }, {
+      "rank" : 10,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 1701,
+      "endLine" : 1760,
+      "fusedScore" : 0.027443609022556388,
+      "ranks" : {
+        "LEXICAL" : 10,
+        "VECTOR" : 16
+      },
+      "expected" : false
+    } ],
+    "lexicalMode" : "OR",
+    "runs" : [ {
+      "retriever" : "LEXICAL",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 30,
+      "errorCode" : null
+    }, {
+      "retriever" : "VECTOR",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 197,
+      "errorCode" : null
+    }, {
+      "retriever" : "SYMBOL",
+      "status" : "OK",
+      "hits" : 0,
+      "millis" : 34,
+      "errorCode" : null
+    } ],
+    "latencyMillis" : 253
+  }, {
+    "id" : "q009",
+    "category" : "cross_file_trace",
+    "split" : "holdout",
+    "revision" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+    "question" : "What happens step by step when a pet type is deleted through the API with the default profiles?",
+    "mustAbstain" : false,
+    "pass" : true,
+    "score" : {
+      "firstHitRank" : 10,
+      "expected" : [ {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/PetTypeRestControllerV1.java",
+          "symbol" : "PetTypeRestControllerV1#deletePetType(Integer)",
+          "lines" : "93-103"
+        },
+        "bestRank" : 10,
+        "evidenceId" : "E9",
+        "retrieverRanks" : {
+          "LEXICAL" : 4
+        }
+      }, {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java",
+          "symbol" : "ClinicServiceImpl#deletePetType(PetType)",
+          "lines" : "164-168"
+        },
+        "bestRank" : 17,
+        "evidenceId" : null,
+        "retrieverRanks" : {
+          "LEXICAL" : 8
+        }
+      }, {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataPetTypeRepositoryImpl.java",
+          "symbol" : "SpringDataPetTypeRepositoryImpl#delete(PetType)",
+          "lines" : "39-54"
+        },
+        "bestRank" : 47,
+        "evidenceId" : null,
+        "retrieverRanks" : {
+          "VECTOR" : 25
+        }
+      } ]
+    },
+    "top" : [ {
+      "rank" : 1,
+      "path" : "readme.md",
+      "symbol" : null,
+      "startLine" : 51,
+      "endLine" : 110,
+      "fusedScore" : 0.031054405392392875,
+      "ranks" : {
+        "LEXICAL" : 7,
+        "VECTOR" : 2
+      },
+      "expected" : false
+    }, {
+      "rank" : 2,
+      "path" : "src/main/resources/openapi.yml",
+      "symbol" : null,
+      "startLine" : 651,
+      "endLine" : 710,
+      "fusedScore" : 0.026144907723855092,
+      "ranks" : {
+        "LEXICAL" : 16,
+        "VECTOR" : 17
+      },
+      "expected" : false
+    }, {
+      "rank" : 3,
+      "path" : "src/main/resources/openapi.yml",
+      "symbol" : null,
+      "startLine" : 751,
+      "endLine" : 810,
+      "fusedScore" : 0.025645240835114255,
+      "ranks" : {
+        "LEXICAL" : 17,
+        "VECTOR" : 19
+      },
+      "expected" : false
+    }, {
+      "rank" : 4,
+      "path" : "src/main/resources/openapi.yml",
+      "symbol" : null,
+      "startLine" : 601,
+      "endLine" : 660,
+      "fusedScore" : 0.024877149877149878,
+      "ranks" : {
+        "LEXICAL" : 14,
+        "VECTOR" : 28
+      },
+      "expected" : false
+    }, {
+      "rank" : 5,
+      "path" : "src/main/resources/openapi.yml",
+      "symbol" : null,
+      "startLine" : 1001,
+      "endLine" : 1060,
+      "fusedScore" : 0.01639344262295082,
+      "ranks" : {
+        "VECTOR" : 1
+      },
+      "expected" : false
+    }, {
+      "rank" : 6,
+      "path" : "src/test/java/org/springframework/samples/petclinic/rest/controller/PetTypeRestControllerV1Tests.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.PetTypeRestControllerV1Tests",
+      "startLine" : 46,
+      "endLine" : 254,
+      "fusedScore" : 0.01639344262295082,
+      "ranks" : {
+        "LEXICAL" : 1
+      },
+      "expected" : false
+    }, {
+      "rank" : 7,
+      "path" : "src/main/java/org/springframework/samples/petclinic/mapper/PetMapper.java",
+      "symbol" : "org.springframework.samples.petclinic.mapper.PetMapper",
+      "startLine" : 16,
+      "endLine" : 52,
+      "fusedScore" : 0.016129032258064516,
+      "ranks" : {
+        "LEXICAL" : 2
+      },
+      "expected" : false
+    }, {
+      "rank" : 8,
+      "path" : "src/main/resources/openapi.yml",
+      "symbol" : null,
+      "startLine" : 2301,
+      "endLine" : 2360,
+      "fusedScore" : 0.015873015873015872,
+      "ranks" : {
+        "LEXICAL" : 3
+      },
+      "expected" : false
+    }, {
+      "rank" : 9,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 1351,
+      "endLine" : 1410,
+      "fusedScore" : 0.015873015873015872,
+      "ranks" : {
+        "VECTOR" : 3
+      },
+      "expected" : false
+    }, {
+      "rank" : 10,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/PetTypeRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.PetTypeRestControllerV1",
+      "startLine" : 37,
+      "endLine" : 105,
+      "fusedScore" : 0.015625,
+      "ranks" : {
+        "LEXICAL" : 4
+      },
+      "expected" : true
+    } ],
+    "lexicalMode" : "OR",
+    "runs" : [ {
+      "retriever" : "LEXICAL",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 63,
+      "errorCode" : null
+    }, {
+      "retriever" : "VECTOR",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 244,
+      "errorCode" : null
+    }, {
+      "retriever" : "SYMBOL",
+      "status" : "OK",
+      "hits" : 0,
+      "millis" : 27,
+      "errorCode" : null
+    } ],
+    "latencyMillis" : 281
+  }, {
+    "id" : "q013",
+    "category" : "dependency_callers",
+    "split" : "holdout",
+    "revision" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+    "question" : "What calls the service method that saves a user account?",
+    "mustAbstain" : false,
+    "pass" : true,
+    "score" : {
+      "firstHitRank" : 3,
+      "expected" : [ {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/UserRestControllerV1.java",
+          "symbol" : "UserRestControllerV1#addUser(UserDto)",
+          "lines" : "46-53"
+        },
+        "bestRank" : 3,
+        "evidenceId" : "E3",
+        "retrieverRanks" : {
+          "LEXICAL" : 3,
+          "VECTOR" : 7
+        }
+      } ]
+    },
+    "top" : [ {
+      "rank" : 1,
+      "path" : "src/main/java/org/springframework/samples/petclinic/service/UserServiceImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.service.UserServiceImpl",
+      "startLine" : 10,
+      "endLine" : 36,
+      "fusedScore" : 0.032018442622950824,
+      "ranks" : {
+        "LEXICAL" : 1,
+        "VECTOR" : 4
+      },
+      "expected" : false
+    }, {
+      "rank" : 2,
+      "path" : "src/main/java/org/springframework/samples/petclinic/service/UserServiceImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.service.UserServiceImpl#saveUser(User)",
+      "startLine" : 16,
+      "endLine" : 35,
+      "fusedScore" : 0.03128054740957967,
+      "ranks" : {
+        "LEXICAL" : 6,
+        "VECTOR" : 2
+      },
+      "expected" : false
+    }, {
+      "rank" : 3,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/UserRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.UserRestControllerV1#addUser(UserDto)",
+      "startLine" : 46,
+      "endLine" : 53,
+      "fusedScore" : 0.030798389007344232,
+      "ranks" : {
+        "LEXICAL" : 3,
+        "VECTOR" : 7
+      },
+      "expected" : true
+    }, {
+      "rank" : 4,
+      "path" : "src/main/java/org/springframework/samples/petclinic/service/UserServiceImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.service.UserServiceImpl",
+      "startLine" : 10,
+      "endLine" : 36,
+      "fusedScore" : 0.03076923076923077,
+      "ranks" : {
+        "LEXICAL" : 5,
+        "VECTOR" : 5
+      },
+      "expected" : false
+    }, {
+      "rank" : 5,
+      "path" : "src/main/java/org/springframework/samples/petclinic/service/UserService.java",
+      "symbol" : "org.springframework.samples.petclinic.service.UserService#saveUser(User)",
+      "startLine" : 7,
+      "endLine" : 7,
+      "fusedScore" : 0.029551337359792925,
+      "ranks" : {
+        "LEXICAL" : 16,
+        "VECTOR" : 1
+      },
+      "expected" : false
+    }, {
+      "rank" : 6,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/UserRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.UserRestControllerV1",
+      "startLine" : 32,
+      "endLine" : 54,
+      "fusedScore" : 0.029513888888888888,
+      "ranks" : {
+        "LEXICAL" : 4,
+        "VECTOR" : 12
+      },
+      "expected" : true
+    }, {
+      "rank" : 7,
+      "path" : "src/main/java/org/springframework/samples/petclinic/service/UserService.java",
+      "symbol" : "org.springframework.samples.petclinic.service.UserService",
+      "startLine" : 5,
+      "endLine" : 8,
+      "fusedScore" : 0.02886002886002886,
+      "ranks" : {
+        "LEXICAL" : 17,
+        "VECTOR" : 3
+      },
+      "expected" : false
+    }, {
+      "rank" : 8,
+      "path" : "src/test/java/org/springframework/samples/petclinic/service/userService/AbstractUserServiceTests.java",
+      "symbol" : "org.springframework.samples.petclinic.service.userService.AbstractUserServiceTests#shouldAddUser()",
+      "startLine" : 23,
+      "endLine" : 34,
+      "fusedScore" : 0.02857142857142857,
+      "ranks" : {
+        "LEXICAL" : 10,
+        "VECTOR" : 10
+      },
+      "expected" : false
+    }, {
+      "rank" : 9,
+      "path" : "src/test/java/org/springframework/samples/petclinic/service/userService/AbstractUserServiceTests.java",
+      "symbol" : "org.springframework.samples.petclinic.service.userService.AbstractUserServiceTests",
+      "startLine" : 13,
+      "endLine" : 35,
+      "fusedScore" : 0.027583600982429624,
+      "ranks" : {
+        "LEXICAL" : 7,
+        "VECTOR" : 19
+      },
+      "expected" : false
+    }, {
+      "rank" : 10,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/jdbc/JdbcUserRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.jdbc.JdbcUserRepositoryImpl",
+      "startLine" : 21,
+      "endLine" : 68,
+      "fusedScore" : 0.026540946394272742,
+      "ranks" : {
+        "LEXICAL" : 9,
+        "VECTOR" : 23
+      },
+      "expected" : false
+    } ],
+    "lexicalMode" : "OR",
+    "runs" : [ {
+      "retriever" : "LEXICAL",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 16,
+      "errorCode" : null
+    }, {
+      "retriever" : "VECTOR",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 138,
+      "errorCode" : null
+    }, {
+      "retriever" : "SYMBOL",
+      "status" : "OK",
+      "hits" : 0,
+      "millis" : 0,
+      "errorCode" : null
+    } ],
+    "latencyMillis" : 156
+  }, {
+    "id" : "q023",
+    "category" : "symbol_lookup",
+    "split" : "holdout",
+    "revision" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+    "question" : "Where is the endpoint that removes a vet implemented?",
+    "mustAbstain" : false,
+    "pass" : true,
+    "score" : {
+      "firstHitRank" : 1,
+      "expected" : [ {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VetRestControllerV1.java",
+          "symbol" : "VetRestControllerV1#deleteVet(Integer)",
+          "lines" : "111-121"
+        },
+        "bestRank" : 1,
+        "evidenceId" : "E1",
+        "retrieverRanks" : {
+          "LEXICAL" : 13,
+          "VECTOR" : 3
+        }
+      } ]
+    },
+    "top" : [ {
+      "rank" : 1,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VetRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VetRestControllerV1#deleteVet(Integer)",
+      "startLine" : 111,
+      "endLine" : 121,
+      "fusedScore" : 0.029571646010002173,
+      "ranks" : {
+        "LEXICAL" : 13,
+        "VECTOR" : 3
+      },
+      "expected" : true
+    }, {
+      "rank" : 2,
+      "path" : "src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.service.ClinicServiceImpl#deleteVet(Vet)",
+      "startLine" : 119,
+      "endLine" : 123,
+      "fusedScore" : 0.02938045560996381,
+      "ranks" : {
+        "LEXICAL" : 17,
+        "VECTOR" : 1
+      },
+      "expected" : false
+    }, {
+      "rank" : 3,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VetRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VetRestControllerV1#getVet(Integer)",
+      "startLine" : 66,
+      "endLine" : 74,
+      "fusedScore" : 0.029138513513513514,
+      "ranks" : {
+        "LEXICAL" : 4,
+        "VECTOR" : 14
+      },
+      "expected" : false
+    }, {
+      "rank" : 4,
+      "path" : "src/test/java/org/springframework/samples/petclinic/service/clinicService/AbstractClinicServiceTests.java",
+      "symbol" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldDeleteVet()",
+      "startLine" : 327,
+      "endLine" : 338,
+      "fusedScore" : 0.02862400327131466,
+      "ranks" : {
+        "LEXICAL" : 7,
+        "VECTOR" : 13
+      },
+      "expected" : false
+    }, {
+      "rank" : 5,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VetRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VetRestControllerV1#addVet(VetDto)",
+      "startLine" : 76,
+      "endLine" : 88,
+      "fusedScore" : 0.027884615384615386,
+      "ranks" : {
+        "LEXICAL" : 5,
+        "VECTOR" : 20
+      },
+      "expected" : false
+    }, {
+      "rank" : 6,
+      "path" : "src/test/java/org/springframework/samples/petclinic/rest/controller/VetRestControllerV1Tests.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.VetRestControllerV1Tests#testDeleteVetSuccess()",
+      "startLine" : 199,
+      "endLine" : 209,
+      "fusedScore" : 0.02712049508554787,
+      "ranks" : {
+        "LEXICAL" : 22,
+        "VECTOR" : 7
+      },
+      "expected" : false
+    }, {
+      "rank" : 7,
+      "path" : "src/test/java/org/springframework/samples/petclinic/rest/controller/VetRestControllerV1Tests.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.VetRestControllerV1Tests#testDeleteVetError()",
+      "startLine" : 211,
+      "endLine" : 221,
+      "fusedScore" : 0.0264301860545992,
+      "ranks" : {
+        "LEXICAL" : 21,
+        "VECTOR" : 11
+      },
+      "expected" : false
+    }, {
+      "rank" : 8,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/jdbc/JdbcVetRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.jdbc.JdbcVetRepositoryImpl#delete(Vet)",
+      "startLine" : 154,
+      "endLine" : 160,
+      "fusedScore" : 0.026333907056798625,
+      "ranks" : {
+        "LEXICAL" : 23,
+        "VECTOR" : 10
+      },
+      "expected" : false
+    }, {
+      "rank" : 9,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/jpa/JpaVetRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.jpa.JpaVetRepositoryImpl#delete(Vet)",
+      "startLine" : 65,
+      "endLine" : 68,
+      "fusedScore" : 0.02632034632034632,
+      "ranks" : {
+        "LEXICAL" : 15,
+        "VECTOR" : 17
+      },
+      "expected" : false
+    }, {
+      "rank" : 10,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VetRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VetRestControllerV1#updateVet(Integer,VetDto)",
+      "startLine" : 90,
+      "endLine" : 109,
+      "fusedScore" : 0.026234567901234566,
+      "ranks" : {
+        "LEXICAL" : 12,
+        "VECTOR" : 21
+      },
+      "expected" : false
+    } ],
+    "lexicalMode" : "OR",
+    "runs" : [ {
+      "retriever" : "LEXICAL",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 19,
+      "errorCode" : null
+    }, {
+      "retriever" : "VECTOR",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 153,
+      "errorCode" : null
+    }, {
+      "retriever" : "SYMBOL",
+      "status" : "OK",
+      "hits" : 0,
+      "millis" : 0,
+      "errorCode" : null
+    } ],
+    "latencyMillis" : 183
+  }, {
+    "id" : "q027",
+    "category" : "explanation",
+    "split" : "holdout",
+    "revision" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+    "question" : "What does the API return when someone opens its root URL?",
+    "mustAbstain" : false,
+    "pass" : false,
+    "score" : {
+      "firstHitRank" : 24,
+      "expected" : [ {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/RootRestControllerV1.java",
+          "symbol" : "RootRestControllerV1#redirectToSwagger(HttpServletResponse)",
+          "lines" : "41-44"
+        },
+        "bestRank" : 24,
+        "evidenceId" : "E12",
+        "retrieverRanks" : {
+          "VECTOR" : 13
+        }
+      } ]
+    },
+    "top" : [ {
+      "rank" : 1,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 1601,
+      "endLine" : 1660,
+      "fusedScore" : 0.030798389007344232,
+      "ranks" : {
+        "LEXICAL" : 7,
+        "VECTOR" : 3
+      },
+      "expected" : false
+    }, {
+      "rank" : 2,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 1051,
+      "endLine" : 1110,
+      "fusedScore" : 0.030621785881252923,
+      "ranks" : {
+        "LEXICAL" : 9,
+        "VECTOR" : 2
+      },
+      "expected" : false
+    }, {
+      "rank" : 3,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 1201,
+      "endLine" : 1260,
+      "fusedScore" : 0.03047794966520434,
+      "ranks" : {
+        "LEXICAL" : 11,
+        "VECTOR" : 1
+      },
+      "expected" : false
+    }, {
+      "rank" : 4,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 551,
+      "endLine" : 610,
+      "fusedScore" : 0.030330882352941176,
+      "ranks" : {
+        "LEXICAL" : 8,
+        "VECTOR" : 4
+      },
+      "expected" : false
+    }, {
+      "rank" : 5,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 1651,
+      "endLine" : 1710,
+      "fusedScore" : 0.02749719416386083,
+      "ranks" : {
+        "LEXICAL" : 21,
+        "VECTOR" : 6
+      },
+      "expected" : false
+    }, {
+      "rank" : 6,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 601,
+      "endLine" : 660,
+      "fusedScore" : 0.02728937728937729,
+      "ranks" : {
+        "LEXICAL" : 24,
+        "VECTOR" : 5
+      },
+      "expected" : false
+    }, {
+      "rank" : 7,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 1301,
+      "endLine" : 1360,
+      "fusedScore" : 0.026153846153846153,
+      "ranks" : {
+        "LEXICAL" : 15,
+        "VECTOR" : 18
+      },
+      "expected" : false
+    }, {
+      "rank" : 8,
+      "path" : "src/test/postman/petclinic-nonregressiontests.postman_collection.json",
+      "symbol" : null,
+      "startLine" : 251,
+      "endLine" : 310,
+      "fusedScore" : 0.02478580171358629,
+      "ranks" : {
+        "LEXICAL" : 26,
+        "VECTOR" : 16
+      },
+      "expected" : false
+    }, {
+      "rank" : 9,
+      "path" : "src/test/java/org/springframework/samples/petclinic/rest/controller/OwnerRestControllerV1Tests.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.OwnerRestControllerV1Tests",
+      "startLine" : 57,
+      "endLine" : 681,
+      "fusedScore" : 0.01639344262295082,
+      "ranks" : {
+        "LEXICAL" : 1
+      },
+      "expected" : false
+    }, {
+      "rank" : 10,
+      "path" : "src/main/java/org/springframework/samples/petclinic/config/SwaggerConfig.java",
+      "symbol" : "org.springframework.samples.petclinic.config.SwaggerConfig",
+      "startLine" : 31,
+      "endLine" : 70,
+      "fusedScore" : 0.016129032258064516,
+      "ranks" : {
+        "LEXICAL" : 2
+      },
+      "expected" : false
+    } ],
+    "lexicalMode" : "OR",
+    "runs" : [ {
+      "retriever" : "LEXICAL",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 19,
+      "errorCode" : null
+    }, {
+      "retriever" : "VECTOR",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 171,
+      "errorCode" : null
+    }, {
+      "retriever" : "SYMBOL",
+      "status" : "OK",
+      "hits" : 0,
+      "millis" : 33,
+      "errorCode" : null
+    } ],
+    "latencyMillis" : 225
+  }, {
+    "id" : "q031",
+    "category" : "cross_file_trace",
+    "split" : "holdout",
+    "revision" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+    "question" : "What happens step by step when a vet specialty is deleted through the API with the default profiles?",
+    "mustAbstain" : false,
+    "pass" : true,
+    "score" : {
+      "firstHitRank" : 1,
+      "expected" : [ {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/SpecialtyRestControllerV1.java",
+          "symbol" : "SpecialtyRestControllerV1#deleteSpecialty(Integer)",
+          "lines" : "96-106"
+        },
+        "bestRank" : 12,
+        "evidenceId" : "E12",
+        "retrieverRanks" : {
+          "VECTOR" : 1
+        }
+      }, {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java",
+          "symbol" : "ClinicServiceImpl#deleteSpecialty(Specialty)",
+          "lines" : "188-192"
+        },
+        "bestRank" : 16,
+        "evidenceId" : null,
+        "retrieverRanks" : {
+          "LEXICAL" : 4
+        }
+      }, {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataSpecialtyRepositoryImpl.java",
+          "symbol" : "SpringDataSpecialtyRepositoryImpl#delete(Specialty)",
+          "lines" : "36-42"
+        },
+        "bestRank" : 1,
+        "evidenceId" : "E1",
+        "retrieverRanks" : {
+          "LEXICAL" : 5,
+          "VECTOR" : 2
+        }
+      } ]
+    },
+    "top" : [ {
+      "rank" : 1,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataSpecialtyRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.springdatajpa.SpringDataSpecialtyRepositoryImpl#delete(Specialty)",
+      "startLine" : 36,
+      "endLine" : 42,
+      "fusedScore" : 0.0315136476426799,
+      "ranks" : {
+        "LEXICAL" : 5,
+        "VECTOR" : 2
+      },
+      "expected" : true
+    }, {
+      "rank" : 2,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VetRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VetRestControllerV1#addVet(VetDto)",
+      "startLine" : 76,
+      "endLine" : 88,
+      "fusedScore" : 0.027417840375586856,
+      "ranks" : {
+        "LEXICAL" : 15,
+        "VECTOR" : 11
+      },
+      "expected" : false
+    }, {
+      "rank" : 3,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/SpecialtyRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.SpecialtyRestControllerV1#addSpecialty(SpecialtyDto)",
+      "startLine" : 74,
+      "endLine" : 82,
+      "fusedScore" : 0.0266900790166813,
+      "ranks" : {
+        "LEXICAL" : 25,
+        "VECTOR" : 7
+      },
+      "expected" : false
+    }, {
+      "rank" : 4,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataSpecialtyRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.springdatajpa.SpringDataSpecialtyRepositoryImpl",
+      "startLine" : 30,
+      "endLine" : 44,
+      "fusedScore" : 0.026547116736990152,
+      "ranks" : {
+        "LEXICAL" : 12,
+        "VECTOR" : 19
+      },
+      "expected" : true
+    }, {
+      "rank" : 5,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VetRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VetRestControllerV1#updateVet(Integer,VetDto)",
+      "startLine" : 90,
+      "endLine" : 109,
+      "fusedScore" : 0.02625745950554135,
+      "ranks" : {
+        "LEXICAL" : 9,
+        "VECTOR" : 25
+      },
+      "expected" : false
+    }, {
+      "rank" : 6,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/jdbc/JdbcVetRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.jdbc.JdbcVetRepositoryImpl#updateVetSpecialties(Vet)",
+      "startLine" : 162,
+      "endLine" : 172,
+      "fusedScore" : 0.025353016688061617,
+      "ranks" : {
+        "LEXICAL" : 22,
+        "VECTOR" : 16
+      },
+      "expected" : false
+    }, {
+      "rank" : 7,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/SpecialtyRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.SpecialtyRestControllerV1#getSpecialty(Integer)",
+      "startLine" : 64,
+      "endLine" : 72,
+      "fusedScore" : 0.025015634771732333,
+      "ranks" : {
+        "LEXICAL" : 18,
+        "VECTOR" : 22
+      },
+      "expected" : false
+    }, {
+      "rank" : 8,
+      "path" : "src/main/java/org/springframework/samples/petclinic/model/Vet.java",
+      "symbol" : "org.springframework.samples.petclinic.model.Vet",
+      "startLine" : 24,
+      "endLine" : 77,
+      "fusedScore" : 0.02393162393162393,
+      "ranks" : {
+        "LEXICAL" : 30,
+        "VECTOR" : 18
+      },
+      "expected" : false
+    }, {
+      "rank" : 9,
+      "path" : "readme.md",
+      "symbol" : null,
+      "startLine" : 51,
+      "endLine" : 110,
+      "fusedScore" : 0.023255813953488372,
+      "ranks" : {
+        "LEXICAL" : 26,
+        "VECTOR" : 26
+      },
+      "expected" : false
+    }, {
+      "rank" : 10,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VetRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VetRestControllerV1",
+      "startLine" : 41,
+      "endLine" : 122,
+      "fusedScore" : 0.02314071696094168,
+      "ranks" : {
+        "LEXICAL" : 29,
+        "VECTOR" : 24
+      },
+      "expected" : false
+    } ],
+    "lexicalMode" : "OR",
+    "runs" : [ {
+      "retriever" : "LEXICAL",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 25,
+      "errorCode" : null
+    }, {
+      "retriever" : "VECTOR",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 175,
+      "errorCode" : null
+    }, {
+      "retriever" : "SYMBOL",
+      "status" : "OK",
+      "hits" : 0,
+      "millis" : 17,
+      "errorCode" : null
+    } ],
+    "latencyMillis" : 192
+  }, {
+    "id" : "q034",
+    "category" : "dependency_callers",
+    "split" : "holdout",
+    "revision" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+    "question" : "What calls the service method that deletes a visit?",
+    "mustAbstain" : false,
+    "pass" : true,
+    "score" : {
+      "firstHitRank" : 3,
+      "expected" : [ {
+        "item" : {
+          "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VisitRestControllerV1.java",
+          "symbol" : "VisitRestControllerV1#deleteVisit(Integer)",
+          "lines" : "99-109"
+        },
+        "bestRank" : 3,
+        "evidenceId" : "E3",
+        "retrieverRanks" : {
+          "LEXICAL" : 19,
+          "VECTOR" : 4
+        }
+      } ]
+    },
+    "top" : [ {
+      "rank" : 1,
+      "path" : "src/test/java/org/springframework/samples/petclinic/service/clinicService/AbstractClinicServiceTests.java",
+      "symbol" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldDeleteVisit()",
+      "startLine" : 278,
+      "endLine" : 289,
+      "fusedScore" : 0.030798389007344232,
+      "ranks" : {
+        "LEXICAL" : 3,
+        "VECTOR" : 7
+      },
+      "expected" : false
+    }, {
+      "rank" : 2,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataVisitRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.springdatajpa.SpringDataVisitRepositoryImpl#delete(Visit)",
+      "startLine" : 37,
+      "endLine" : 44,
+      "fusedScore" : 0.029206349206349208,
+      "ranks" : {
+        "LEXICAL" : 15,
+        "VECTOR" : 3
+      },
+      "expected" : false
+    }, {
+      "rank" : 3,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VisitRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VisitRestControllerV1#deleteVisit(Integer)",
+      "startLine" : 99,
+      "endLine" : 109,
+      "fusedScore" : 0.028283227848101264,
+      "ranks" : {
+        "LEXICAL" : 19,
+        "VECTOR" : 4
+      },
+      "expected" : true
+    }, {
+      "rank" : 4,
+      "path" : "src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.service.ClinicServiceImpl#deleteVisit(Visit)",
+      "startLine" : 95,
+      "endLine" : 99,
+      "fusedScore" : 0.02803379416282642,
+      "ranks" : {
+        "LEXICAL" : 24,
+        "VECTOR" : 2
+      },
+      "expected" : false
+    }, {
+      "rank" : 5,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VisitRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VisitRestControllerV1#getVisit(Integer)",
+      "startLine" : 65,
+      "endLine" : 73,
+      "fusedScore" : 0.02738970588235294,
+      "ranks" : {
+        "LEXICAL" : 4,
+        "VECTOR" : 25
+      },
+      "expected" : false
+    }, {
+      "rank" : 6,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataVisitRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.springdatajpa.SpringDataVisitRepositoryImpl",
+      "startLine" : 31,
+      "endLine" : 47,
+      "fusedScore" : 0.027205882352941177,
+      "ranks" : {
+        "LEXICAL" : 20,
+        "VECTOR" : 8
+      },
+      "expected" : false
+    }, {
+      "rank" : 7,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VisitRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VisitRestControllerV1#addVisit(VisitDto)",
+      "startLine" : 75,
+      "endLine" : 84,
+      "fusedScore" : 0.026992753623188405,
+      "ranks" : {
+        "LEXICAL" : 9,
+        "VECTOR" : 20
+      },
+      "expected" : false
+    }, {
+      "rank" : 8,
+      "path" : "src/main/java/org/springframework/samples/petclinic/repository/jpa/JpaVisitRepositoryImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.repository.jpa.JpaVisitRepositoryImpl#delete(Visit)",
+      "startLine" : 79,
+      "endLine" : 82,
+      "fusedScore" : 0.026234567901234566,
+      "ranks" : {
+        "LEXICAL" : 21,
+        "VECTOR" : 12
+      },
+      "expected" : false
+    }, {
+      "rank" : 9,
+      "path" : "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/VisitRestControllerV1.java",
+      "symbol" : "org.springframework.samples.petclinic.rest.controller.v1.VisitRestControllerV1",
+      "startLine" : 40,
+      "endLine" : 111,
+      "fusedScore" : 0.024184149184149184,
+      "ranks" : {
+        "LEXICAL" : 18,
+        "VECTOR" : 28
+      },
+      "expected" : true
+    }, {
+      "rank" : 10,
+      "path" : "src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java",
+      "symbol" : "org.springframework.samples.petclinic.service.ClinicServiceImpl#saveVisit(Visit)",
+      "startLine" : 219,
+      "endLine" : 224,
+      "fusedScore" : 0.023669467787114845,
+      "ranks" : {
+        "LEXICAL" : 25,
+        "VECTOR" : 24
+      },
+      "expected" : false
+    } ],
+    "lexicalMode" : "OR",
+    "runs" : [ {
+      "retriever" : "LEXICAL",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 18,
+      "errorCode" : null
+    }, {
+      "retriever" : "VECTOR",
+      "status" : "OK",
+      "hits" : 30,
+      "millis" : 185,
+      "errorCode" : null
+    }, {
+      "retriever" : "SYMBOL",
+      "status" : "OK",
+      "hits" : 0,
+      "millis" : 0,
+      "errorCode" : null
+    } ],
+    "latencyMillis" : 208
+  } ]
+}

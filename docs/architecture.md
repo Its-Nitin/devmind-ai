@@ -256,13 +256,13 @@ flowchart LR
 | Non-Java text (yaml, properties, sql, xml, md) | 60-line windows, 10-line overlap | `path` |
 
 ### 7.2 Lexical search text
-`search_tsv = to_tsvector('simple', header || ' ' || content || ' ' || split_identifiers(content))`, where `split_identifiers` expands `findOwnerById` → `find owner by id` and `OWNER_ID` → `owner id`. The splitting happens in Java at index time, which is deterministic and testable. Queries use `websearch_to_tsquery('simple', …)` on the same splitting.
+`search_tsv = to_tsvector('simple', header || ' ' || content || ' ' || split_identifiers(content))`, where `split_identifiers` expands `findOwnerById` → `find owner by id` and `OWNER_ID` → `owner id`. The splitting happens in Java at index time, which is deterministic and testable. Queries use `websearch_to_tsquery('simple', …)` on the same splitting. When that AND query finds fewer than 10 chunks (long questions rarely have every word in one chunk), an OR query over the words runs instead, without English function words, ranked by `ts_rank_cd` with length normalization 1 so long text windows don't win on repetition (M3 step 7, [experiment-a.md](../evaluation/reports/experiment-a.md)).
 
 ### 7.3 Fusion
-RRF: `score(d) = Σ_r 1 / (k + rank_r(d))`, with `k = 60` and top-N per retriever = 30. Weights and k live in `RetrievalConfig`, and every eval report records the config. A learned or cross-encoder reranker is added **only** if Experiment A/B shows a gap it would close.
+RRF: `score(d) = Σ_r 1 / (k + rank_r(d))`, with `k = 60` and top-N per retriever = 30. Ties break by the best single rank, then chunk ID, so results don't depend on which retriever finished first. k and top-N live in `RetrievalConfig`, and every eval report records the config. A learned or cross-encoder reranker is added **only** if Experiment A/B shows a gap it would close.
 
 ### 7.4 Context budget
-Default 6,000 tokens of evidence, estimated at ~4 chars/token and checked against provider-reported usage. Overlapping chunks from the same symbol are merged. Order is fused score descending, with expansion items after their seed.
+Default 6,000 tokens of evidence, estimated at ~4 chars/token and checked against provider-reported usage. Overlapping chunks from the same symbol are merged into one item, re-sliced from the file, so its content is real source (a type header chunk's elided bodies come back). A chunk that would overrun the budget is skipped, and smaller ones after it can still be packed. Evidence IDs `E1..En` follow the packed order. Order is fused score descending, with expansion items after their seed.
 
 ## 8. LLM contract
 
@@ -379,3 +379,5 @@ A report records the git SHA of DevMind, dataset hash, target repo SHA, index co
 - Single-turn retrieval: follow-up questions don't use conversation context in v1.
 - Java only until M8. The frontend is not analyzed in v1.
 - Benchmark size (~50) means differences of a few percentage points aren't significant. Report counts, not just percentages.
+- The embedding model reads at most 512 tokens: chunks over ~2,000 characters (6.8% of PetClinic's) are embedded from their beginning only. Lexical search still covers their whole text.
+- Questions about callers ("what calls X?") need the call graph; until graph expansion (M5), retrieval finds the declaration of X, not its callers.

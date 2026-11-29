@@ -555,3 +555,64 @@
   - schema: the dimension check, one vector per chunk and model, and the model's unique key.
 - **Owner to run (the done-when):** re-index PetClinic against local Ollama, then record the stats here. See the hand-off message for the commands and SQL: stats, the EXPLAIN of the unembedded-chunks query (DB-6), and the count of chunks over 2,000 characters (step 1's 512-token finding).
 - Verified: `./mvnw -o clean verify` green, 563 tests, 2 skipped (the Windows symlink skips). gitleaks clean on history (46 commits) and on `backend/src`. The first run failed because `SessionCookieTest` builds its own context without the fake. Indexing now needs an `EmbeddingPort`, so that context couldn't start; the test now imports `FakeEmbeddingConfiguration` too.
+
+## 2026-11-29 — M3 (session 3): steps 2–8, retrieval, evaluation, Experiment A
+Done in one session by an AI assistant at the owner's request. Nothing is committed: the commit split and messages are in the hand-off.
+
+- **Step 1 done-when:** the `local` backend started against local Ollama, and the guard passed ("mxbai-embed-large ready: 1024 dimensions", digest `4688361…83dd8`, as in ADR-0006).
+- **Step 2 done-when, PetClinic re-indexed with real embeddings** (revision 4, 142 files, 839 chunks):
+  - The first attempt embedded **839 chunks in 13 min 26 s (~0.96 s per chunk)**. The M0 projection was ~1.6 s per text, ~22 min.
+  - That attempt then failed in `finish()` with `NoClassDefFoundError: RevisionStats$EmbeddingStats`, three times until `lease-expired`. Cause: my own Maven builds recompiled `target/classes` while `spring-boot:run` was loading classes from it. Lesson: **never build while the app runs from `target/`**; run a copied jar instead.
+  - The resubmitted job (`335b3603`) reused all 839 vectors: `embeddingsNew 0, embeddingsReused 839, embeddingMs 17`, 231 ms in total.
+  - The injection commit `4fd1e36` was indexed by the eval runner (revision 8). It reused everything but the changed file.
+  - The DB-6 `EXPLAIN ANALYZE` of the unembedded-chunks query: merge anti join on the two primary keys, then a nested-loop semi join on `revision_file_blob_idx`, 1.9 ms.
+  - **57 of 839 chunks (6.8%) are longer than 2,000 characters**, so only their start is embedded (512-token window). The median is 406 characters and the longest 6,971.
+- **Steps 3–4, the `retrieval` module:**
+  - Lexical retriever: AND via `websearch_to_tsquery`; OR fallback below 10 hits, with stop words dropped (step 7).
+  - Vector retriever: the query is embedded before the transaction opens; HNSW `ef_search` and `iterative_scan` are set per transaction.
+  - Symbol retriever: exact match on name, qualified name, symbol-key prefix or `.Type#member` suffix, else trigram ≥ 0.4; the more specific term wins among exact matches.
+  - The retrievers run in parallel on virtual threads under one 60 s deadline, plus `statement_timeout`. A failed retriever is reported and left out.
+  - RRF with k 60, deterministic tie-breaks. The packer merges overlapping chunks of the same symbol, re-sliced from the file.
+  - `RetrievalApi`, plus `POST /api/projects/{projectId}/retrieve` (owner-only, 40 lines per item, no internal IDs).
+  - `IndexingApi` was added to the indexing public API (ready revision under the current config, search terms, missing paths, submit). A revision READY only under an older config answers `409 revision-outdated`.
+- **Step 4 done-when, the debug endpoint on 5 PetClinic questions** (revision `5180cc9`, the step-7 defaults; top 3 items, L/V/S = lexical, vector, symbol ranks):
+  - "Where is the REST endpoint that returns a single owner by its id implemented?" 12 items, 5,496 tokens, 231 ms. E1 `OwnerRestControllerV1#getOwner(Integer)` 89-97 (L29 V1); E2 `#addOwner` (L28 V3); E3 `db/postgres/data.sql` 1-60 (L1).
+  - "How are visits validated before they are saved?" E1 `VisitRestControllerV1#listVisits()` (L7 V15); E2 `Pet#setVisitsInternal` (L3 V24); E3 a test, `AbstractClinicServiceTests#shouldInsertVisit` (L21 V8). Weak: none of the top 3 validates anything; this question isn't labelled, so it isn't scored.
+  - "What does ClinicServiceImpl.savePet do?" E1 the `ClinicServiceImpl` type (L1 V5 S1, exact); E2 `ClinicService`; E3 `ClinicServiceImpl#savePet(Pet)` 212-217 (L10 V1 S4, exact). Sensible, but the method should outrank its class. The dotted `Type.member` form doesn't hit the `Type#member` exact rule (see Later).
+  - "Which database does the application use by default?" E1 `readme.md` 101-210 (L1 V1); E2 `src/main/resources/application.properties` 1-50 (L2 V2), the right answer; E3 the test `application.properties`.
+  - "OwnerRestControllerV1" E1 the type (S1, exact); E2 its constructor (S2, exact); E3 `OwnerRestControllerV1Tests` (L1).
+  - An unknown revision answers 404 `revision-not-found`.
+- **Step 3.2, HNSW vs exact search:** the 5 real query vectors gave identical top 10s. At this size the planner does an exact top-N sort (3.1 ms) instead of using the HNSW index, so no filter starvation.
+- **Step 5, the `evaluation` module** (`eval` profile only):
+  - Dataset loading and validation (YAML, unknown keys fail), and an expected-path check against the indexed revision.
+  - `EvidenceMatcher`, then Recall@5/@10, full recall@10, MRR and in-evidence recall, overall and per category, with counts; latency p50/p95.
+  - JSON + Markdown reports whose header records the DevMind commit and dirty flag, dataset path, version and sha256, split, revisions with index config hashes, embedding model and digest, and the full `RetrievalConfig`.
+  - An `evaluation_run` row (`V6`, owned by the project) per run.
+  - The runner indexes any missing dataset commit as the configured owner (new identity API `UserDirectory`), and exits 1 if a retriever failed.
+- **Step 6, Experiment A** (dataset v1, dev, 12 scored), Recall@5 / Recall@10 / MRR:
+  - lexical-only 3/12 / 6/12 / 0.13;
+  - **vector-only 9/12 / 9/12 / 0.49**;
+  - symbol-only 1/12 / 1/12 / 0.08;
+  - hybrid 6/12 / 8/12 / 0.39;
+  - hybrid holdout 3/4 / 3/4 / 0.41.
+
+  Hybrid lost to vector-only on v1: equal-weight RRF buried the single-retriever hits under long text windows that both retrievers rank moderately. Determinism: two hybrid runs were identical apart from timings.
+- **Step 7:**
+  - Failure analysis: ranking 4, recall 2 (secondary items), chunking 0, label 0. q010 may be ambiguous ("with the default profiles" isn't in the question). Left for the owner.
+  - Two improvements, both lexical: stop words dropped from the OR terms, and `ts_rank_cd` normalization 1 (chosen from 0/1/2/8/16/32 on dev). With them hybrid on v1 dev reaches 8/12 / 10/12 / 0.47. q007 regressed (16 → 31).
+  - Dataset v2: 37 questions (q021–q037), 8 holdout.
+  - **New baseline (v2):** hybrid dev 16/24 / 20/24 / 0.46 vs vector-only 16/24 / 18/24 / 0.40; hybrid holdout 6/8 / 7/8 / 0.60.
+  - Everything is in `evaluation/reports/experiment-a.md`.
+- Other surprises:
+  - `@ConfigurationProperties` can't bind `../x` to a `Path`: Spring's conversion goes through its resource loader. The eval paths are now strings, and `EvaluationPropertiesTest` binds the shipped `application-eval.yaml`.
+  - Error Prone's `StringSplitter` flags `Pattern.split(CharSequence)` as well.
+  - `Map.copyOf` iteration order changes between JVMs, which would make reports differ run to run. Rank maps are `EnumMap` copies.
+- **Still open (owner):**
+  - The AI-2 question from session 1 (embedding calls and `llm_call` rows), before M4 step 1.
+  - A label review of q021–q037 and q010.
+  - ADR-0007's revisit condition is met (hybrid Recall@5 0.67 < 0.8, ranking-dominated): reranker vs weighted RRF vs down-weighting text windows is an ADR decision.
+- **Later:**
+  - Make `Type.member` hit the symbol retriever's `Type#member` exact rule.
+  - Weight or down-rank non-code text windows (`openapi.yml`, `data.sql`, `readme.md`) in fusion.
+  - Revisit chunk sizes above the 512-token window.
+- Verified: `./mvnw -o clean verify` green, **663 tests** (563 + 100 new), 2 skipped (the Windows symlink skips), with Error Prone, NullAway, Spotless, Checkstyle, Modernizer and the JaCoCo gate on the new `retrieval.internal` packages. Frontend `lint` and `build` green after `api:types`. gitleaks clean on history (54 commits) and on `backend/src`, `evaluation`, `docs` and `frontend/src` as uncommitted files.

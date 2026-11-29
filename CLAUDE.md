@@ -6,7 +6,7 @@ Read these before writing code. They're binding and win over general habits:
 3. [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/README.md): design. Don't contradict an accepted ADR. Propose a new ADR instead.
 
 ## Current milestone
-M3 (retrieval and evaluation harness). M2 closed 2026-11-20 (tag `m2`), M1 on 2026-11-15 (tag `m1`), M0 on 2026-11-07 (tag `m0`). Update this line when a milestone tag is created.
+M4 (grounded Q&A). M3 closed 2026-11-29 (tag `m3`), M2 on 2026-11-20 (tag `m2`), M1 on 2026-11-15 (tag `m1`), M0 on 2026-11-07 (tag `m0`). Update this line when a milestone tag is created.
 
 ## Non-negotiables (summary; details in coding-standards.md)
 - Deterministic code computes facts; LLM output is untrusted until validated (GEN-1, AI-3).
@@ -41,7 +41,8 @@ Run locally (dev, live reload):
 Whole stack (demo): `cp deploy/.env.example deploy/.env`, set both passwords, then `docker compose --env-file deploy/.env -f deploy/compose.yaml up --build` and open http://localhost:8088. Changing `DB_PASSWORD` later needs `down -v` (wipes data).
 To index the local evaluation targets from the stack, add `-f deploy/compose.targets.yaml`: it mounts `D:/dev/targets` read-only at `/targets` (LOCAL paths are then `/targets/...`). Don't run the `local` backend against the compose DB at the same time: both claim jobs, and each allows only its own roots.
 
-Eval: not yet; the benchmark runner arrives with the eval milestones (PLAN.md).
+Eval (retrieval, M3): with the database up, the target indexed or indexable from `D:/dev/targets`, Ollama running, and nothing else running the `local` backend (both would claim jobs):
+`cd backend && ./mvnw -q spring-boot:run "-Dspring-boot.run.profiles=local,eval" "-Dspring-boot.run.arguments=--devmind.evaluation.project-id=<project UUID> --devmind.evaluation.config-name=hybrid --devmind.evaluation.split=dev"`, with `DB_PASSWORD` and `DEVMIND_SEED_PASSWORD` set. It runs as `demo@devmind.local` (owner of the project), indexes any dataset commit that's missing, writes `evaluation/reports/<UTC>-<config-name>.{json,md}` plus an `evaluation_run` row, and exits (1 if a retriever failed). Experiment A adds `--devmind.retrieval.retrievers=LEXICAL` (or `VECTOR`, `SYMBOL`); any `devmind.retrieval.*` default can be overridden the same way, and the report records the full config. Splits: `dev`, `holdout` (never tune on it), `all`.
 
 ## When unsure
 Stop and ask, or write the question in `docs/devlog.md`.
