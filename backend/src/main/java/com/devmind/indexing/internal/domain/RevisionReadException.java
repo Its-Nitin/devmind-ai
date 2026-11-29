@@ -35,6 +35,23 @@ public final class RevisionReadException {
         }
     }
 
+    /**
+     * The commit is READY only under an older index config, e.g. another embedding model, so its chunks have no
+     * vectors from the active model (M3).
+     */
+    public static final class RevisionOutdated extends ConflictException {
+
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        public RevisionOutdated() {
+            super(
+                    "revision-outdated",
+                    "This revision was indexed under an older configuration, such as another embedding model. "
+                            + "Index the commit again.");
+        }
+    }
+
     /** The SHA prefix matches more than one indexed commit. */
     public static final class RevisionAmbiguous extends ConflictException {
 

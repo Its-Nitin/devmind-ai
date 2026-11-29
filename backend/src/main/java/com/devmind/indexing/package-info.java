@@ -1,8 +1,9 @@
 /**
- * Indexing module: revisions, blobs, symbols and chunks (M2).
+ * Indexing module: revisions, blobs, symbols, chunks and their embeddings (M2, M3).
  *
- * <p>Public API so far: the {@link com.devmind.indexing.CodeParser} SPI and its result types. The indexing API,
- * {@code RevisionReadyEvent} and read models arrive in steps 7-8.
+ * <p>Public API: the {@link com.devmind.indexing.CodeParser} SPI and its result types, {@link
+ * com.devmind.indexing.RevisionReadyEvent}, and {@link com.devmind.indexing.IndexingApi} with {@link
+ * com.devmind.indexing.IndexedRevision} for the modules that read the index (retrieval, evaluation).
  */
 @NullMarked
 package com.devmind.indexing;

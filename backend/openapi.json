@@ -697,6 +697,109 @@
         "tags" : [ "Indexing" ]
       }
     },
+    "/api/projects/{projectId}/retrieve" : {
+      "post" : {
+        "description" : "Runs hybrid retrieval on one indexed revision and returns the packed evidence with each retriever's ranks and timings. No model answers anything: this shows what a model would be given.",
+        "operationId" : "retrieve",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RetrieveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid request (code: validation-failed lists the fields in errors)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not signed in (code: unauthenticated)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "CSRF token missing or invalid (code: invalid-csrf-token)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such project, or no such revision (code: revision-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The revision isn't READY (code: revision-not-ready), the prefix matches several commits (code: revision-ambiguous), or it was indexed with another embedding model (code: revision-outdated)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected error (code: internal-error)"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The embedding model can't be reached right now (code: embedding-unavailable, embedding-model-not-found)"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "summary" : "Retrieve evidence for a question (debug)",
+        "tags" : [ "Retrieval" ]
+      }
+    },
     "/api/projects/{projectId}/revisions" : {
       "get" : {
         "operationId" : "listRevisions",
@@ -1231,6 +1334,40 @@
         },
         "required" : [ "name", "sourceLocation", "sourceType" ]
       },
+      "DiagnosticsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "candidates" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "identifierTokens" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "lexicalMode" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "AND", "OR" ]
+          },
+          "packedTokens" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "retrievers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RetrieverRunResponse"
+            }
+          },
+          "totalMillis" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "candidates", "identifierTokens", "packedTokens", "retrievers", "totalMillis" ]
+      },
       "DirectoryResponse" : {
         "type" : "object",
         "properties" : {
@@ -1267,6 +1404,56 @@
           }
         },
         "required" : [ "name", "path", "type" ]
+      },
+      "EvidenceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "bestVectorSimilarity" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "contentTruncated" : {
+            "type" : "boolean"
+          },
+          "endLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "evidenceId" : {
+            "type" : "string"
+          },
+          "exactSymbolHit" : {
+            "type" : "boolean"
+          },
+          "fusedScore" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "header" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "ranks" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "startLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "symbol" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "content", "contentTruncated", "endLine", "evidenceId", "exactSymbolHit", "fusedScore", "header", "path", "ranks", "startLine" ]
       },
       "FieldViolation" : {
         "type" : "object",
@@ -1503,6 +1690,74 @@
           }
         },
         "required" : [ "createdAt", "name", "projectId", "sourceLocation", "sourceType" ]
+      },
+      "RetrieveRequest" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "retrievers" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "enum" : [ "LEXICAL", "VECTOR", "SYMBOL" ]
+            },
+            "maxItems" : 3,
+            "minItems" : 1,
+            "uniqueItems" : true
+          },
+          "revision" : {
+            "type" : "string",
+            "pattern" : "^[0-9a-f]{7,40}$"
+          }
+        },
+        "required" : [ "question", "revision" ]
+      },
+      "RetrieveResponse" : {
+        "type" : "object",
+        "properties" : {
+          "commitSha" : {
+            "type" : "string"
+          },
+          "diagnostics" : {
+            "$ref" : "#/components/schemas/DiagnosticsResponse"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EvidenceResponse"
+            }
+          }
+        },
+        "required" : [ "commitSha", "diagnostics", "evidence" ]
+      },
+      "RetrieverRunResponse" : {
+        "type" : "object",
+        "properties" : {
+          "errorCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "hits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "millis" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "retriever" : {
+            "type" : "string",
+            "enum" : [ "LEXICAL", "VECTOR", "SYMBOL" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OK", "FAILED", "TIMED_OUT" ]
+          }
+        },
+        "required" : [ "hits", "millis", "retriever", "status" ]
       },
       "RevisionResponse" : {
         "type" : "object",

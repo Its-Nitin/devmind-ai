@@ -77,6 +77,12 @@ class AuthorizationMatrixTest {
      */
     record RevisionScoped(String query) implements Access {}
 
+    /**
+     * Like {@link RevisionScoped}, for a POST that names its revision in {@code body} (with {@code {sha}} replaced by a
+     * commit prefix the matrix never indexes): the stranger gets {@code project-not-found}, the owner gets past it.
+     */
+    record RevisionScopedCommand(String body) implements Access {}
+
     record Endpoint(String method, String path) {
 
         @Override
@@ -117,6 +123,10 @@ class AuthorizationMatrixTest {
             entry(
                     new Endpoint("GET", "/api/projects/{projectId}/revisions/{sha}/symbols/{symbolId}"),
                     new RevisionScoped("")),
+            // retrieval
+            entry(
+                    new Endpoint("POST", "/api/projects/{projectId}/retrieve"),
+                    new RevisionScopedCommand("{\"question\": \"Where are owners loaded?\", \"revision\": \"{sha}\"}")),
             // infrastructure: Spring Boot's error controller, and springdoc, which needs a session (M1 step 8)
             entry(new Endpoint("*", "/error"), AUTHENTICATED),
             entry(new Endpoint("GET", "/v3/api-docs"), AUTHENTICATED),
@@ -287,6 +297,35 @@ class AuthorizationMatrixTest {
                     assertThat(byOwner.getResponse().getStatus())
                             .as("%s by the owner", endpoint)
                             .isNotIn(401, 403);
+                    assertThat(byOwner.getResponse().getContentAsString())
+                            .as("%s by the owner gets past the project check", endpoint)
+                            .doesNotContain("project-not-found");
+                }));
+    }
+
+    @TestFactory
+    Stream<DynamicTest> revisionScopedCommandsCheckTheProjectBeforeTheRevision() {
+        return endpointsWith(RevisionScopedCommand.class)
+                .map(endpoint -> DynamicTest.dynamicTest(endpoint.toString(), () -> {
+                    // Given
+                    RevisionScopedCommand access = (RevisionScopedCommand) Objects.requireNonNull(MATRIX.get(endpoint));
+                    SignedInUser owner = users.signIn();
+                    SignedInUser stranger = users.signIn();
+                    String path = endpoint.path().replace("{projectId}", createProject(owner));
+                    String body = access.body().replace("{sha}", "abcdef1");
+
+                    // When / Then
+                    assertThat(signedIn(endpoint, path, stranger, body))
+                            .as("%s by another user", endpoint)
+                            .hasStatus(HttpStatus.NOT_FOUND)
+                            .bodyJson()
+                            .isLenientlyEqualTo("""
+                                    {"code": "project-not-found"}
+                                    """);
+                    MvcTestResult byOwner = signedIn(endpoint, path, owner, body);
+                    assertThat(byOwner.getResponse().getStatus())
+                            .as("%s by the owner", endpoint)
+                            .isNotIn(400, 401, 403);
                     assertThat(byOwner.getResponse().getContentAsString())
                             .as("%s by the owner gets past the project check", endpoint)
                             .doesNotContain("project-not-found");

@@ -16,11 +16,13 @@ public final class RevisionReadRows {
     /**
      * A revision as listed.
      *
+     * @param indexConfigHash the index config it was indexed under (never returned by the API)
      * @param stats null while there are none (an INDEXING revision has {@code {}})
      */
     public record RevisionRow(
             long id,
             String commitSha,
+            String indexConfigHash,
             RevisionStatus status,
             Instant createdAt,
             @Nullable Instant readyAt,

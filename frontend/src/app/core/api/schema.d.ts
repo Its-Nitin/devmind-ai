@@ -151,6 +151,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/projects/{projectId}/retrieve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Retrieve evidence for a question (debug)
+     * @description Runs hybrid retrieval on one indexed revision and returns the packed evidence with each retriever's ranks and timings. No model answers anything: this shows what a model would be given.
+     */
+    post: operations['retrieve'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/projects/{projectId}/revisions': {
     parameters: {
       query?: never;
@@ -252,6 +272,18 @@ export interface components {
       /** @enum {string} */
       sourceType: 'LOCAL' | 'GIT_PUBLIC';
     };
+    DiagnosticsResponse: {
+      /** Format: int32 */
+      candidates: number;
+      identifierTokens: string[];
+      /** @enum {string|null} */
+      lexicalMode?: 'AND' | 'OR' | null;
+      /** Format: int32 */
+      packedTokens: number;
+      retrievers: components['schemas']['RetrieverRunResponse'][];
+      /** Format: int64 */
+      totalMillis: number;
+    };
     DirectoryResponse: {
       commitSha: string;
       entries: components['schemas']['EntryResponse'][];
@@ -263,6 +295,26 @@ export interface components {
       path: string;
       /** @enum {string} */
       type: 'DIRECTORY' | 'FILE';
+    };
+    EvidenceResponse: {
+      /** Format: double */
+      bestVectorSimilarity?: number | null;
+      content: string;
+      contentTruncated: boolean;
+      /** Format: int32 */
+      endLine: number;
+      evidenceId: string;
+      exactSymbolHit: boolean;
+      /** Format: double */
+      fusedScore: number;
+      header: string;
+      path: string;
+      ranks: {
+        [key: string]: number;
+      };
+      /** Format: int32 */
+      startLine: number;
+      symbol?: string | null;
     };
     FieldViolation: {
       field: string;
@@ -352,6 +404,27 @@ export interface components {
       sourceLocation: string;
       /** @enum {string} */
       sourceType: 'LOCAL' | 'GIT_PUBLIC';
+    };
+    RetrieveRequest: {
+      question: string;
+      retrievers?: ('LEXICAL' | 'VECTOR' | 'SYMBOL')[] | null;
+      revision: string;
+    };
+    RetrieveResponse: {
+      commitSha: string;
+      diagnostics: components['schemas']['DiagnosticsResponse'];
+      evidence: components['schemas']['EvidenceResponse'][];
+    };
+    RetrieverRunResponse: {
+      errorCode?: string | null;
+      /** Format: int32 */
+      hits: number;
+      /** Format: int64 */
+      millis: number;
+      /** @enum {string} */
+      retriever: 'LEXICAL' | 'VECTOR' | 'SYMBOL';
+      /** @enum {string} */
+      status: 'OK' | 'FAILED' | 'TIMED_OUT';
     };
     RevisionResponse: {
       commitSha: string;
@@ -980,6 +1053,86 @@ export interface operations {
         };
       };
       /** @description The source can't be reached right now; try again (code: source-unreachable, source-timeout) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  retrieve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RetrieveRequest'];
+      };
+    };
+    responses: {
+      /** @description Invalid request (code: validation-failed lists the fields in errors) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in (code: unauthenticated) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description CSRF token missing or invalid (code: invalid-csrf-token) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such project, or no such revision (code: revision-not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The revision isn't READY (code: revision-not-ready), the prefix matches several commits (code: revision-ambiguous), or it was indexed with another embedding model (code: revision-outdated) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (code: internal-error) */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The embedding model can't be reached right now (code: embedding-unavailable, embedding-model-not-found) */
       503: {
         headers: {
           [name: string]: unknown;

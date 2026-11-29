@@ -50,6 +50,31 @@ devmind:
     max-clone-size: 200MB
     max-files: 20000
     max-file-size: 512KB # larger files are skipped and counted
+  retrieval: # RetrievalProperties -> RetrievalConfig (ADR-0007, AI-10): every eval report records these; changing one
+    # needs an eval run in the same commit
+    retrievers: [LEXICAL, VECTOR, SYMBOL] # Experiment A toggles this
+    top-n-per-retriever: 30
+    rrf-k: 60
+    final-k: 12
+    context-budget-tokens: 6000 # header + content at ~4 characters per token (architecture §7.4)
+    retriever-timeout: 60s # all retrievers together; covers embedding the query on CPU while the model loads
+    lexical:
+      or-fallback: true
+      or-fallback-below: 10 # topN / 3: an AND query that finds fewer re-runs as OR
+      # English function words left out of the OR query (M3 step 7, experiment-a.md): they match nearly every chunk
+      or-stop-words: [a, about, after, all, also, an, and, any, are, as, at, be, been, before, being, but, by, can,
+        could, did, do, does, doing, done, each, for, from, had, has, have, how, i, if, in, into, is, it, its, me,
+        my, no, not, of, on, or, our, should, so, some, such, than, that, the, their, them, then, there, these,
+        they, this, those, through, to, too, was, we, were, what, when, where, which, while, who, whom, why, will,
+        with, would, you, your]
+      rank-normalization: 1 # ts_rank_cd: divide by 1 + log(length), so long text windows don't win on repetition
+    vector:
+      ef-search: 100
+      iterative-scan: relaxed-order # the revision filter can't starve the HNSW scan; results are re-sorted exactly
+    symbol:
+      similarity-threshold: 0.4 # pg_trgm, as the symbol search API (M2)
+      short-query-words: 3
+      max-terms: 8
 
 server:
   error:

@@ -9,8 +9,8 @@ import java.util.stream.Collectors;
 
 /**
  * Splits code identifiers into lowercase words, so a lexical search for "owner by id" finds {@code findOwnerById}
- * (M2 step 6.1). Indexing applies it to chunk text; M3 must apply the same splitter to queries, so it has to become
- * part of the indexing API then.
+ * (M2 step 6.1). Indexing applies it to chunk text, and retrieval to queries through {@code IndexingApi.searchTerms}, so
+ * both split the same way (M3).
  *
  * <ul>
  *   <li>{@code findOwnerById} → {@code find owner by id}

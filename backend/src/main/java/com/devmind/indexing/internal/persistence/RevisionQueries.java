@@ -13,9 +13,11 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.SqlParameterValue;
@@ -30,7 +32,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 public class RevisionQueries {
 
-    private static final String REVISION_COLUMNS = "id, commit_sha, status, created_at, ready_at, stats::text AS stats";
+    private static final String REVISION_COLUMNS =
+            "id, commit_sha, index_config_hash, status, created_at, ready_at, stats::text AS stats";
 
     private static final String LIST_REVISIONS = "SELECT " + REVISION_COLUMNS + """
              FROM repository_revision
@@ -112,6 +115,9 @@ public class RevisionQueries {
              WHERE c.parent_symbol_id = :parentId
              ORDER BY c.start_line, c.id""";
 
+    private static final String EXISTING_PATHS =
+            "SELECT path FROM revision_file WHERE revision_id = :revisionId AND path IN (:paths)";
+
     private final JdbcClient jdbc;
     private final JsonMapper json;
 
@@ -168,6 +174,18 @@ public class RevisionQueries {
                 .query((rs, row) ->
                         new FileContent(rs.getString("language"), rs.getInt("line_count"), rs.getString("content")))
                 .optional();
+    }
+
+    /** Returns which of {@code paths} the revision has a file at; nothing if {@code paths} is empty. */
+    public Set<String> existingPaths(long revisionId, Collection<String> paths) {
+        if (paths.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(jdbc.sql(EXISTING_PATHS)
+                .param("revisionId", revisionId)
+                .param("paths", List.copyOf(paths))
+                .query(String.class)
+                .list());
     }
 
     /** Sets pg_trgm's similarity threshold for the rest of the current transaction. */
@@ -232,6 +250,7 @@ public class RevisionQueries {
         return new RevisionRow(
                 rs.getLong("id"),
                 rs.getString("commit_sha"),
+                rs.getString("index_config_hash"),
                 RevisionStatus.valueOf(rs.getString("status")),
                 Objects.requireNonNull(rs.getObject("created_at", OffsetDateTime.class))
                         .toInstant(),
