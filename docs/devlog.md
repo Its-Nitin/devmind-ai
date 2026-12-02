@@ -616,3 +616,9 @@ Done in one session by an AI assistant at the owner's request. Nothing is commit
   - Weight or down-rank non-code text windows (`openapi.yml`, `data.sql`, `readme.md`) in fusion.
   - Revisit chunk sizes above the 512-token window.
 - Verified: `./mvnw -o clean verify` green, **663 tests** (563 + 100 new), 2 skipped (the Windows symlink skips), with Error Prone, NullAway, Spotless, Checkstyle, Modernizer and the JaCoCo gate on the new `retrieval.internal` packages. Frontend `lint` and `build` green after `api:types`. gitleaks clean on history (54 commits) and on `backend/src`, `evaluation`, `docs` and `frontend/src` as uncommitted files.
+
+## 2026-12-02 — M4 (pre-step 1): AI-2 decision
+- **Owner decision on the AI-2 open question** (from M3 session 1): option A. Only chat calls (`ChatModelPort`) write `llm_call` rows. Embedding calls keep reporting through metrics and revision stats.
+- The AI-2 rule text is unchanged. An "interim scope" note under the AI table in `coding-standards.md` records the decision.
+- **Later:** revisit whether embeddings should be audited in `llm_call` (e.g. with a hosted embedding provider or for the M6 cost summary). That would need a new migration that makes the prompt columns nullable or adds a `kind` column.
+- Unblocks M4 step 1: `V7__llm_call.sql` keeps `prompt_id`/`prompt_version` `NOT NULL`, as in the step text.

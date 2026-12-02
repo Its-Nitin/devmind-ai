@@ -133,6 +133,8 @@ Cite rules by ID in commits and reviews (e.g. "fix: SEC-4 canonicalize path befo
 | AI-12 | No LLM-derived fact is stored as `VERIFIED` or as an edge with static provenance. | MUST | test |
 | AI-13 | Prompt and response content is not logged outside `local` with an explicit debug flag. | MUST | review, test |
 
+> **AI-2 interim scope (decided 2026-12-02, to revisit later):** for now, only `ChatModelPort` calls write `llm_call` rows. `EmbeddingPort` calls still go through the port, but they don't write `llm_call` rows: the table's `prompt_id`/`prompt_version` columns don't fit embeddings, and indexing makes hundreds of batch calls. Embedding calls are measured by the metrics `devmind.embedding.latency` and `devmind.embedding.texts`, plus the revision stats (`embeddingsNew`, `embeddingsReused`, `embeddingMs`). Revisit if embedding cost or volume needs per-call auditing, e.g. with a hosted embedding provider or the M6 cost summary. Covering embeddings would need a new migration (DB-1) that makes the prompt columns nullable or adds a `kind` column.
+
 <a id="sec"></a>
 ## SEC — Security
 
