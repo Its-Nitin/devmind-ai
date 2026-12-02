@@ -4,7 +4,8 @@
  *
  * <p>Public API: {@link com.devmind.ai.EmbeddingPort}, which turns text into vectors for one {@link
  * com.devmind.ai.EmbeddingModelRef}, and {@link com.devmind.ai.ChatModelPort}, which returns structured output and
- * audits every call in {@code llm_call}. The prompt registry arrives in M4 step 2.
+ * audits every call in {@code llm_call}, and {@link com.devmind.ai.PromptRegistry}, which renders the versioned
+ * prompt templates (AI-1).
  */
 @NullMarked
 package com.devmind.ai;

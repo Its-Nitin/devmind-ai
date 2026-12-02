@@ -648,3 +648,31 @@ Done by an AI assistant at the owner's request. Nothing is committed.
 - **Not verified yet (owner):** the step's done-when, a call through each adapter from the running `local` app that leaves an `llm_call` row. Nothing calls the port until step 6, so this needs a throwaway caller, or it can wait for step 6's endpoint.
 - Verified: `./mvnw clean verify` green, **700 tests** (663 + 37 new), 2 skipped (the Windows symlink skips), with Error Prone, NullAway, Spotless, 0 Checkstyle violations, Modernizer and the JaCoCo gate. gitleaks clean on `backend/src`, `docs` and `deploy`, uncommitted files included.
 - Next: the owner's done-when check above, then step 2 (prompt registry and `qa-answer.v1`).
+
+## 2026-12-02 — M4 (session 1): step 2, prompt registry and `qa-answer.v1`
+- Public API in `ai`: `PromptRegistry.render(PromptRef, Map<String, ?>) → RenderedPrompt(system, user, ref)` and `templates()`.
+- `ai.internal.prompt`:
+  - `ClasspathPromptRegistry` loads `classpath*:prompts/*.st` when the bean is created. Startup fails on:
+    - a file not named `<id>.v<N>.(system|user).st`;
+    - a template missing either file;
+    - the same file twice on the classpath;
+    - a syntax error;
+    - **any variable in a system file.** So the question and repository content can only ever reach the user message (AI-6).
+  - Files are normalized to LF, and the final newline is dropped.
+- `PromptTemplate`, an engine of our own (no new dependency):
+  - `{{name}}` values and `{{#name}}…{{/name}}` sections. A list of maps repeats the section; a non-empty string or `true` renders it once.
+  - A section tag alone on its line takes the line with it.
+  - Values are substituted in one pass and never re-parsed.
+  - Strict: a missing or null variable, a variable or item key the template never uses, a value of the wrong type, or any other `{{` fails.
+- `prompts/qa-answer.v1.system.st` and `.user.st`, as drafted in the plan. One clause was added to rule 3: "Do not write line numbers in your text; the citations carry them" (the line-drift risk under Risks).
+- **Escaping, wider than the step text:** in *every* substituted value, `<evidence` and `</evidence` (any case, optional spaces, e.g. `< / Evidence`) become `<evidence_` and `</evidence_`. The step asked only for `</evidence>` inside content. The reasons:
+  - Escaping only the closing tag still lets content forge an opening tag such as `<evidence id="E9" …>`.
+  - The user's question is a value too, so it can't forge a block either.
+  - Nothing else is changed: the model must see real code.
+- Snapshot: `src/test/resources/prompts/qa-answer.v1.expected.txt`, regenerated with `./mvnw -q test -Dtest=ClasspathPromptRegistryTest -DupdateGolden=true`. A changed prompt should be a new version (AI-1), not a regenerated snapshot.
+- **Open for step 6 (not done here):**
+  - `path` and `symbol` go into quoted attributes unescaped. A repository path containing `"` could add attributes to its own block. It can't add a block, and the citation validator only accepts server-issued IDs. Step 6 should drop or reject such paths when packing evidence.
+  - Step 5 abstains before rendering when there's no evidence, so an empty-evidence prompt never reaches the model.
+- Tests: `PromptTemplateTest` (11), `ClasspathPromptRegistryTest` (16: snapshot, system-message isolation, forged tags from content and from the question, the optional symbol attribute, no evidence, missing and unknown variables, unknown template, five startup refusals, line-ending normalization, and that only evidence tags are touched).
+- Verified: `./mvnw clean verify` green, **727 tests** (700 + 27 new), 2 skipped, with Error Prone, NullAway, Spotless, Checkstyle, Modernizer and JaCoCo. gitleaks clean on `backend/src`.
+- Next: step 3, structured output (JSON schema from the record, Bean Validation, one repair call).
