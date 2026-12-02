@@ -11,12 +11,13 @@ import org.springframework.test.context.ActiveProfiles;
 
 /**
  * Full application context on Testcontainers Postgres + pgvector, {@code test} profile (TEST-2, TEST-4), with the
- * deterministic {@link FakeEmbedding} as the embedding port (AI-11).
+ * deterministic {@link FakeEmbedding} as the embedding port and the scripted {@link FakeChatModel} as the chat client
+ * (AI-11).
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @SpringBootTest
-@Import({TestcontainersConfiguration.class, FakeEmbeddingConfiguration.class})
+@Import({TestcontainersConfiguration.class, FakeEmbeddingConfiguration.class, FakeChatModelConfiguration.class})
 @ActiveProfiles("test")
 public @interface IntegrationTest {}

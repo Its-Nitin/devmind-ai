@@ -29,6 +29,16 @@ devmind:
       batch-size: 16
       connect-timeout: 5s
       read-timeout: 2m # one batch on CPU: ~1.6 s per text measured in M0
+    chat: # ADR-0006 local chat model (ChatProperties); callers set budget, timeout and temperature per call (AI-8)
+      provider: ollama # or openai-compatible (base-url then ends in /v1; key from DEVMIND_AI_CHAT_APIKEY)
+      base-url: http://localhost:11434 # server config only, never from a request
+      model: qwen2.5-coder:7b
+      structured-output: json-schema # json-object for providers without schema support
+      context-window: 8192 # Ollama num_ctx: evidence budget plus output
+      max-output-tokens: 2048 # cap on any call's budget
+      connect-timeout: 5s
+      timeout: 5m # cap per attempt; a 7B model on CPU takes minutes per answer
+      retry-backoff: 2s # one retry on connect error, timeout or 5xx, never on 4xx (ERR-3)
   job: # ADR-0009 worker and retry tuning (JobProperties)
     worker-enabled: true
     poll-interval: 1s

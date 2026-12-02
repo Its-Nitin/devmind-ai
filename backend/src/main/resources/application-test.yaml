@@ -8,6 +8,9 @@ devmind:
   ai:
     embedding:
       provider: fake # FakeEmbeddingConfiguration (test sources) supplies the port; no model calls in tests (AI-11)
+    chat:
+      provider: fake # FakeChatModelConfiguration (test sources) supplies the client; no model calls (AI-11)
+      retry-backoff: 0s
   job:
     # Tests drive JobRunner directly, or start the worker themselves (JobWorkerTest), so nothing polls in the
     # background of unrelated tests.

@@ -622,3 +622,29 @@ Done in one session by an AI assistant at the owner's request. Nothing is commit
 - The AI-2 rule text is unchanged. An "interim scope" note under the AI table in `coding-standards.md` records the decision.
 - **Later:** revisit whether embeddings should be audited in `llm_call` (e.g. with a hosted embedding provider or for the M6 cost summary). That would need a new migration that makes the prompt columns nullable or adds a `kind` column.
 - Unblocks M4 step 1: `V7__llm_call.sql` keeps `prompt_id`/`prompt_version` `NOT NULL`, as in the step text.
+
+## 2026-12-02 — M4 (session 1): step 1, chat port, adapters, `llm_call` audit
+Done by an AI assistant at the owner's request. Nothing is committed.
+
+- Public API in `ai`: `ChatModelPort.generate(StructuredRequest<T>) → StructuredResult<T>`, `PromptRef`, `Usage`, and `StructuredResult.Outcome` (`OK`, `REPAIRED`, `INVALID_OUTPUT`, `TIMEOUT`, `ERROR`). Model failures come back as an outcome, not an exception; bad arguments throw.
+- `ai.internal.chat`:
+  - `ChatModelClient`, a thin raw SPI with two adapters on the JDK `HttpClient`:
+    - `OllamaChatAdapter`: `/api/chat`, schema in `format`, `num_ctx`/`num_predict`;
+    - `OpenAiCompatibleChatAdapter`: `/chat/completions`, `response_format` `json_schema` or `json_object`, optional bearer key from `DEVMIND_AI_CHAT_APIKEY`.
+  - `StructuredChatModel`: caps the budget and timeout by config, makes at most one retry (connect error, timeout or 5xx; never 4xx) after `retry-backoff`, then parses the JSON (unknown fields ignored, trailing text rejected).
+  - `AuditingChatModelPort`, the port bean: writes one `llm_call` row per logical call in its own `REQUIRES_NEW` transaction, plus the metrics `devmind.llm.latency{purpose,model}`, `devmind.llm.tokens{direction}` and `devmind.llm.outcome{purpose,outcome}`.
+- `V7__llm_call.sql` as in the plan, plus CHECKs on formats and lengths. The prompt columns stay `NOT NULL` (AI-2 interim scope).
+- `devmind.ai.debug-log-prompts` logs prompts and responses at DEBUG. With any profile other than `local`, startup fails.
+- Choices / deviations from the step text:
+  - **JDK `HttpClient`, not `RestClient`/Spring AI.** It gives a timeout per request, so each call's own timeout applies. Spring AI's reason is the same as in M3 session 1.
+  - **Config only caps.** `max-output-tokens` and `timeout` cap the per-call values. There's no config `temperature`, because each call must set its own (AI-8).
+  - **Adapter tests use a loopback JDK `HttpServer` stub, not `MockRestServiceServer`.** Same pattern as the embedding adapter, and with no `RestClient` there's nothing for `MockRestServiceServer` to bind to.
+  - **Failure handling in the audit:** an unexpected exception is audited as `ERROR` and rethrown. A failed audit insert propagates, so no call goes unaudited silently.
+  - **Parse errors give the failure location, never the content** (OBS-3). Step 3 adds Bean Validation, the repair call and the decision on markdown fences.
+  - **`FakeChatModel` scripts at the client level, under the pipeline**, so retries, parsing and the audit are exercised in tests. It's wired into `@IntegrationTest` and `SessionCookieTest`.
+  - Compose: `DEVMIND_AI_CHAT_BASEURL=http://host.docker.internal:11434`.
+- Tests: `StructuredChatModelTest` (10), `ChatAdaptersTest` (12, both adapters: request shape, usage, timeout, 5xx/4xx, unreachable, unusable bodies), `ChatPropertiesTest` (8), `AuditingChatModelPortTest` (7, Testcontainers: row contents, no content in the row, `INVALID_OUTPUT`/`TIMEOUT`/`ERROR` rows, row survives the caller's rollback, metrics).
+- Request shapes checked by hand against local Ollama (`qwen2.5-coder:7b`), with the adapters' exact bodies sent by `curl`. Both `/api/chat` and `/v1/chat/completions` returned schema-shaped JSON with token counts in the fields the adapters read.
+- **Not verified yet (owner):** the step's done-when, a call through each adapter from the running `local` app that leaves an `llm_call` row. Nothing calls the port until step 6, so this needs a throwaway caller, or it can wait for step 6's endpoint.
+- Verified: `./mvnw clean verify` green, **700 tests** (663 + 37 new), 2 skipped (the Windows symlink skips), with Error Prone, NullAway, Spotless, 0 Checkstyle violations, Modernizer and the JaCoCo gate. gitleaks clean on `backend/src`, `docs` and `deploy`, uncommitted files included.
+- Next: the owner's done-when check above, then step 2 (prompt registry and `qa-answer.v1`).
