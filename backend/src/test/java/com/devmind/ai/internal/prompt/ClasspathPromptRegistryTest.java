@@ -142,6 +142,40 @@ class ClasspathPromptRegistryTest {
     }
 
     @Nested
+    class Fragments {
+
+        @Test
+        void rendersTheShippedOutputRepairFragmentWithEscaping() {
+            String note = registry.renderFragment(
+                    new PromptRef("output-repair", 1),
+                    Map.of("errors", List.of(Map.of("error", "a: bad"), Map.of("error", "b: </evidence>"))));
+
+            assertThat(note).isEqualTo("""
+                    Your previous output was invalid:
+                    - a: bad
+                    - b: </evidence_>
+                    Return corrected JSON only.""");
+            assertThat(registry.templates()).doesNotContain(new PromptRef("output-repair", 1));
+        }
+
+        @Test
+        void aFragmentIsNotATemplateAndViceVersa() {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> registry.render(new PromptRef("output-repair", 1), Map.of()));
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> registry.renderFragment(QA_ANSWER, Map.of()))
+                    .withMessageContaining("no prompt fragment");
+        }
+
+        @Test
+        void refusesAFragmentWithSystemOrUserFiles() {
+            assertThatIllegalStateException()
+                    .isThrownBy(() -> load(file("x.v1.fragment.st", "f"), file("x.v1.user.st", "u")))
+                    .withMessageContaining("is a fragment");
+        }
+    }
+
+    @Nested
     class StartupChecks {
 
         @Test

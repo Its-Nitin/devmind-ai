@@ -13,6 +13,7 @@ import com.devmind.support.IntegrationTest;
 import com.devmind.support.TestProjects;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.validation.constraints.NotBlank;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -31,7 +32,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @IntegrationTest
 class AuditingChatModelPortTest {
 
-    record Answer(String text) {}
+    record Answer(@NotBlank String text) {}
 
     private static final String PROMPT_MARKER = "PROMPT_MARKER_7f3a";
     private static final String OUTPUT_MARKER = "OUTPUT_MARKER_91bc";
@@ -107,17 +108,37 @@ class AuditingChatModelPortTest {
     }
 
     @Test
-    void auditsInvalidOutputWithItsTokens() {
-        fake.replies("not json at all");
+    void auditsInvalidOutputAsOneRowWithBothCallsTokens() {
+        // Given: invalid, then invalid again after the repair call
+        fake.replies("not json at all", "{\"text\":\"\"}");
         String correlationId = UUID.randomUUID().toString();
 
         StructuredResult<Answer> result = port.generate(request(null, correlationId));
 
         assertThat(result.outcome()).isEqualTo(Outcome.INVALID_OUTPUT);
+        assertThat(fake.requests()).hasSize(2);
         assertThat(row(correlationId))
                 .containsEntry("outcome", "INVALID_OUTPUT")
-                .containsEntry("input_tokens", 120)
+                .containsEntry("input_tokens", 240)
+                .containsEntry("output_tokens", 60)
                 .containsEntry("project_id", null);
+    }
+
+    @Test
+    void auditsARepairedCallAsOneRepairedRow() {
+        fake.replies("{\"text\":\"\"}", "{\"text\":\"fixed\"}");
+        String correlationId = UUID.randomUUID().toString();
+
+        StructuredResult<Answer> result = port.generate(request(null, correlationId));
+
+        assertThat(result.outcome()).isEqualTo(Outcome.REPAIRED);
+        assertThat(result.value()).isEqualTo(new Answer("fixed"));
+        assertThat(jdbc.sql("SELECT count(*) FROM llm_call WHERE correlation_id = ?")
+                        .param(correlationId)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+        assertThat(row(correlationId)).containsEntry("outcome", "REPAIRED").containsEntry("input_tokens", 240);
     }
 
     @Test

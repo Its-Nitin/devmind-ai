@@ -24,17 +24,19 @@ import org.springframework.core.io.support.ResourcePatternResolver;
  * {@link PromptRegistry} over {@code classpath:prompts/*.st} (AI-1). Every file is parsed when the bean is created,
  * so a broken template stops startup instead of failing the first chat call.
  *
- * <p>Startup rules: file names are {@code <id>.v<version>.(system|user).st}; each template has both files; a system
- * file has no variables, so the question and repository content can only ever reach the user message (AI-6).
+ * <p>Startup rules: file names are {@code <id>.v<version>.(system|user|fragment).st}. A template is either a pair of
+ * system and user files, or a single fragment that the ai module appends to a user message (the output repair
+ * instruction, for one). A system file has no variables, so the question and repository content can only ever reach
+ * the user message (AI-6).
  */
-final class ClasspathPromptRegistry implements PromptRegistry {
+public final class ClasspathPromptRegistry implements PromptRegistry {
 
     static final String LOCATION = "classpath*:prompts/*.st";
 
     private static final Logger log = LoggerFactory.getLogger(ClasspathPromptRegistry.class);
 
     private static final Pattern FILE_NAME =
-            Pattern.compile("([a-z0-9][a-z0-9-]{0,62})\\.v([1-9][0-9]{0,3})\\.(system|user)\\.st");
+            Pattern.compile("([a-z0-9][a-z0-9-]{0,62})\\.v([1-9][0-9]{0,3})\\.(system|user|fragment)\\.st");
 
     /** {@code <evidence} or {@code </evidence}, any case, with optional spaces. */
     private static final Pattern EVIDENCE_TAG = Pattern.compile("<(\\s*/?\\s*)(evidence)", Pattern.CASE_INSENSITIVE);
@@ -43,24 +45,29 @@ final class ClasspathPromptRegistry implements PromptRegistry {
             Comparator.comparing(PromptRef::id).thenComparingInt(PromptRef::version);
 
     private final Map<PromptRef, Pair> templates;
+    private final Map<PromptRef, PromptTemplate> fragments;
 
-    ClasspathPromptRegistry(ResourcePatternResolver resources) {
-        this.templates = load(resources);
-        log.info("Loaded {} prompt template(s): {}", templates.size(), templates.keySet());
+    public ClasspathPromptRegistry(ResourcePatternResolver resources) {
+        Map<PromptRef, Pair> pairs = new TreeMap<>(ORDER);
+        Map<PromptRef, PromptTemplate> singles = new TreeMap<>(ORDER);
+        load(resources, pairs, singles);
+        this.templates = Collections.unmodifiableMap(pairs);
+        this.fragments = Collections.unmodifiableMap(singles);
+        log.info(
+                "Loaded {} prompt template(s) {} and {} fragment(s) {}",
+                templates.size(),
+                templates.keySet(),
+                fragments.size(),
+                fragments.keySet());
     }
 
     @Override
     public RenderedPrompt render(PromptRef ref, Map<String, ?> vars) {
         Pair pair = templates.get(ref);
         if (pair == null) {
-            throw new IllegalArgumentException("no prompt template " + ref.id() + " v" + ref.version());
+            throw new IllegalArgumentException("no prompt template " + label(ref));
         }
-        for (String name : vars.keySet()) {
-            if (!pair.names().contains(name)) {
-                throw new IllegalArgumentException(
-                        "variable '" + name + "' isn't used by prompt " + ref.id() + " v" + ref.version());
-            }
-        }
+        checkUsed(ref, vars, pair.names());
         return new RenderedPrompt(
                 pair.system().render(vars, pair.names(), ClasspathPromptRegistry::neutralizeEvidenceTags),
                 pair.user().render(vars, pair.names(), ClasspathPromptRegistry::neutralizeEvidenceTags),
@@ -73,6 +80,19 @@ final class ClasspathPromptRegistry implements PromptRegistry {
     }
 
     /**
+     * Renders a fragment, with the same strictness and escaping as {@link #render}. For the ai module's own use; other
+     * modules render pairs.
+     */
+    public String renderFragment(PromptRef ref, Map<String, ?> vars) {
+        PromptTemplate fragment = fragments.get(ref);
+        if (fragment == null) {
+            throw new IllegalArgumentException("no prompt fragment " + label(ref));
+        }
+        checkUsed(ref, vars, fragment.names());
+        return fragment.render(vars, fragment.names(), ClasspathPromptRegistry::neutralizeEvidenceTags);
+    }
+
+    /**
      * Turns {@code <evidence} into {@code <evidence_} and {@code </evidence} into {@code </evidence_}, so a value can't
      * open or close an evidence block (AI-6). Everything else is left as it was: the model must see real code.
      */
@@ -80,7 +100,16 @@ final class ClasspathPromptRegistry implements PromptRegistry {
         return EVIDENCE_TAG.matcher(value).replaceAll("<$1$2_");
     }
 
-    private static Map<PromptRef, Pair> load(ResourcePatternResolver resources) {
+    private static void checkUsed(PromptRef ref, Map<String, ?> vars, Set<String> names) {
+        for (String name : vars.keySet()) {
+            if (!names.contains(name)) {
+                throw new IllegalArgumentException("variable '" + name + "' isn't used by prompt " + label(ref));
+            }
+        }
+    }
+
+    private static void load(
+            ResourcePatternResolver resources, Map<PromptRef, Pair> pairs, Map<PromptRef, PromptTemplate> singles) {
         Map<PromptRef, Map<String, PromptTemplate>> parts = new TreeMap<>(ORDER);
         Set<String> seen = new HashSet<>();
         for (Resource resource : resources(resources)) {
@@ -88,7 +117,7 @@ final class ClasspathPromptRegistry implements PromptRegistry {
             Matcher name = FILE_NAME.matcher(fileName);
             if (!name.matches()) {
                 throw new IllegalStateException("Prompt file '" + fileName
-                        + "' must be named <id>.v<version>.system.st or <id>.v<version>.user.st (AI-1)");
+                        + "' must be named <id>.v<version>.system.st, .user.st or .fragment.st (AI-1)");
             }
             if (!seen.add(fileName)) {
                 throw new IllegalStateException("Prompt file '" + fileName + "' is on the classpath twice");
@@ -97,11 +126,19 @@ final class ClasspathPromptRegistry implements PromptRegistry {
             PromptTemplate template = parse(resource, fileName);
             parts.computeIfAbsent(ref, key -> new HashMap<>()).put(name.group(3), template);
         }
-        Map<PromptRef, Pair> pairs = new TreeMap<>(ORDER);
         parts.forEach((ref, files) -> {
             PromptTemplate system = files.get("system");
             PromptTemplate user = files.get("user");
+            PromptTemplate fragment = files.get("fragment");
             String label = ref.id() + ".v" + ref.version();
+            if (fragment != null) {
+                if (files.size() > 1) {
+                    throw new IllegalStateException(
+                            "Prompt " + label + " is a fragment, so it can't also have system or user files");
+                }
+                singles.put(ref, fragment);
+                return;
+            }
             if (system == null || user == null) {
                 throw new IllegalStateException("Prompt " + label + " needs both a .system.st and a .user.st file");
             }
@@ -113,7 +150,6 @@ final class ClasspathPromptRegistry implements PromptRegistry {
             names.addAll(user.names());
             pairs.put(ref, new Pair(system, user, Collections.unmodifiableSet(names)));
         });
-        return Collections.unmodifiableMap(pairs);
     }
 
     private static Resource[] resources(ResourcePatternResolver resources) {
@@ -138,6 +174,10 @@ final class ClasspathPromptRegistry implements PromptRegistry {
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException("Invalid prompt template: " + e.getMessage(), e);
         }
+    }
+
+    private static String label(PromptRef ref) {
+        return ref.id() + " v" + ref.version();
     }
 
     private record Pair(PromptTemplate system, PromptTemplate user, Set<String> names) {}

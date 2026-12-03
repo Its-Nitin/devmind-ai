@@ -2,8 +2,14 @@ package com.devmind.ai.internal.chat;
 
 import com.devmind.ai.ChatModelPort;
 import com.devmind.ai.internal.persistence.LlmCallQueries;
+import com.devmind.ai.internal.prompt.ClasspathPromptRegistry;
 import io.micrometer.core.instrument.MeterRegistry;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import java.time.Clock;
+import java.util.Locale;
+import org.hibernate.validator.HibernateValidator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,13 +25,35 @@ class ChatConfiguration {
 
     @Bean
     StructuredChatModel structuredChatModel(
-            ChatModelClient client, ChatProperties properties, AiDebugProperties debug, Environment environment) {
+            ChatModelClient client,
+            ChatProperties properties,
+            ClasspathPromptRegistry prompts,
+            AiDebugProperties debug,
+            Environment environment) {
         if (debug.debugLogPrompts() && !environment.matchesProfiles("local")) {
             throw new IllegalStateException(
                     "devmind.ai.debug-log-prompts is allowed only with the local profile (AI-13, OBS-3)");
         }
         return new StructuredChatModel(
-                client, properties, debug.debugLogPrompts(), StructuredChatModel.Sleeper.threadSleep());
+                client,
+                properties,
+                outputValidator(),
+                prompts,
+                debug.debugLogPrompts(),
+                StructuredChatModel.Sleeper.threadSleep());
+    }
+
+    /**
+     * Validates model output with English messages whatever the server's locale, so repair calls and reports read the
+     * same everywhere. Not a bean: the app's own validator stays as Spring Boot configures it.
+     */
+    static Validator outputValidator() {
+        ValidatorFactory factory = Validation.byProvider(HibernateValidator.class)
+                .configure()
+                .defaultLocale(Locale.ENGLISH)
+                .locales(Locale.ENGLISH)
+                .buildValidatorFactory();
+        return factory.getValidator();
     }
 
     @Bean

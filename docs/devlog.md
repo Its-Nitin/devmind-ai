@@ -676,3 +676,29 @@ Done by an AI assistant at the owner's request. Nothing is committed.
 - Tests: `PromptTemplateTest` (11), `ClasspathPromptRegistryTest` (16: snapshot, system-message isolation, forged tags from content and from the question, the optional symbol attribute, no evidence, missing and unknown variables, unknown template, five startup refusals, line-ending normalization, and that only evidence tags are touched).
 - Verified: `./mvnw clean verify` green, **727 tests** (700 + 27 new), 2 skipped, with Error Prone, NullAway, Spotless, Checkstyle, Modernizer and JaCoCo. gitleaks clean on `backend/src`.
 - Next: step 3, structured output (JSON schema from the record, Bean Validation, one repair call).
+
+## 2026-12-03 — M4 (session 1): step 3, structured output, validation, one repair
+- New `qa` module, still without a public API. `qa.internal.domain.QaModelOutput` and `Claim` exactly as in the step text (architecture §8.2).
+- **JSON schema:** `ai.OutputSchemas` is a new public interface (a bean); `ai.internal.schema.RecordSchemaGenerator` implements it.
+  - It's our own generator, not victools or Spring AI. victools runs on Jackson 2 and this app on Jackson 3, and four constraint kinds on a few records don't justify a second Jackson.
+  - Mapping: `@NotBlank`/`@NotEmpty`/`@Size` → length and item bounds; `@Pattern` → an anchored `pattern` (Bean Validation matches the whole string, JSON schema searches); `@Min`/`@Max` → bounds.
+  - Every property is `required`, and every object has `additionalProperties: false`.
+  - It refuses unsupported types (maps, doubles) and recursive records.
+  - It's an interface, not a utility class, because ARCH-3 allows only interfaces, records, enums and events in a public API. Callers pass `outputSchemas.of(QaModelOutput.class)` as `StructuredRequest.jsonSchema`.
+  - Snapshot: `src/test/resources/schemas/qa-model-output.schema.json`, regenerated with `./mvnw -q test -Dtest=QaModelOutputTest -DupdateGolden=true`.
+- **Pipeline in `StructuredChatModel`** (AI-3, AI-4):
+  - parse, then Bean Validation;
+  - on failure, **one** repair call: the same system message, and the user message plus the `output-repair` fragment listing the errors;
+  - then `INVALID_OUTPUT`. Usage is summed over both calls, and there's one `llm_call` row per logical call.
+- Decisions:
+  - **The repair text is a versioned prompt file** (`prompts/output-repair.v1.fragment.st`), not a Java string (AI-1). The registry gained single-file *fragments* (`<id>.v<N>.fragment.st`), rendered with the same strictness and escaping. It refuses a fragment that also has system or user files.
+  - **Errors carry the path and message, never the value.** Example: `claims[1].evidenceIds[0]: must match "E\d{1,3}"`. They're sorted, capped at 20, and the invalid output is never sent back (OBS-3). Jackson errors give the exception type and line/column only.
+  - **Validator messages are pinned to English**, whatever the server's locale, so repair calls and reports read the same on any machine. It's a validator of our own, not a bean.
+  - **Markdown fences:** one fence around the whole output (with or without `json`) is stripped. Text before a fence is not tolerated and goes to repair.
+  - **A repair call that times out or errors** returns `TIMEOUT`/`ERROR` with the first call's tokens and errors, not `INVALID_OUTPUT`: the transport failure is what ended the call.
+- **Checked against local Ollama:** the generated schema (`maxLength` 6000, anchored patterns, nested items) sent as `format` to `qwen2.5-coder:7b` returned schema-valid JSON citing `E1`. 280 output tokens in 56 s on this machine.
+- Tests:
+  - `StructuredChatModelTest` (14): OK; fences; REPAIRED with tokens summed and an exact repair message without the invalid content; INVALID_OUTPUT after two failures and no second repair; trailing text and JSON null; token-limit hint; repair timeout; the transport retries.
+  - `RecordSchemaGeneratorTest` (3), `QaModelOutputTest` (4: snapshot, valid answers, every forbidden shape, missing lists), `ClasspathPromptRegistryTest` (+3 for fragments), `AuditingChatModelPortTest` (+1: a REPAIRED call is one row).
+- Verified: `./mvnw clean verify` green, **742 tests** (727 + 15 new), 2 skipped, with Error Prone, NullAway, Spotless, 0 Checkstyle violations, Modernizer and JaCoCo. gitleaks clean on `backend/src`.
+- Next: step 4, the citation validator and outcome types (`qa`).

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.devmind.ai.ChatModelPort;
 import com.devmind.ai.internal.persistence.LlmCallQueries;
+import com.devmind.ai.internal.prompt.ClasspathPromptRegistry;
 import com.devmind.support.FakeChatModel;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -21,6 +22,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
@@ -139,6 +141,11 @@ class ChatPropertiesTest {
         @Bean
         Clock clock() {
             return Clock.systemUTC();
+        }
+
+        @Bean
+        ClasspathPromptRegistry promptRegistry() {
+            return new ClasspathPromptRegistry(new PathMatchingResourcePatternResolver());
         }
     }
 }
