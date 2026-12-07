@@ -20,6 +20,11 @@ import { SymbolSearch } from './symbol-search';
       <a [routerLink]="['/projects', projectId()]">Project</a>
       <span aria-hidden="true">/</span>
       <code>{{ (store.commitSha() || sha()).slice(0, 7) }}</code>
+      @if (store.state() === 'ready') {
+        <a class="ask" [routerLink]="['/projects', projectId(), 'revisions', store.commitSha() || sha(), 'chat']"
+          >Ask about this revision</a
+        >
+      }
     </nav>
 
     @switch (store.state()) {
@@ -94,6 +99,9 @@ import { SymbolSearch } from './symbol-search';
       display: flex;
       gap: 0.5rem;
       align-items: center;
+    }
+    .ask {
+      margin-left: auto;
     }
     .state {
       display: flex;

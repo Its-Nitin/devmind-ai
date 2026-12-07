@@ -14,6 +14,12 @@ export const routes: Routes = [
     loadChildren: () => import('./features/projects/projects.routes').then((m) => m.projectsRoutes),
   },
   {
+    // Before the explorer's routes: 'projects/:projectId' would otherwise claim the prefix.
+    path: 'projects/:projectId/revisions/:sha/chat',
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/chat/chat.routes').then((m) => m.chatRoutes),
+  },
+  {
     path: 'projects/:projectId',
     canActivate: [authGuard],
     loadChildren: () => import('./features/explorer/explorer.routes').then((m) => m.explorerRoutes),

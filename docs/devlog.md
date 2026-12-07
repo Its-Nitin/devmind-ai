@@ -767,3 +767,42 @@ Done by an AI assistant at the owner's request. Nothing is committed.
   - On `MODEL_ABSTAINED`, the model's `uncertainties` (what's missing) are dropped, because `InsufficientEvidence` has no field for them. Worth showing in the UI (step 7 or 8).
   - The response has no gate signals. Step 8's eval needs them per question, and `AbstentionGate.signals` already computes them.
 - Next: step 7, the chat UI.
+
+## 2026-12-07 — M4 (session 2): step 7, chat UI
+- `features/chat`:
+  - Route `/projects/:projectId/revisions/:sha/chat`, lazy, with the auth guard. It's declared before the explorer's `projects/:projectId` so that prefix can't claim it.
+  - The explorer's breadcrumb gets "Ask about this revision" once the revision is READY.
+  - `ChatApi`: chat POST and file slices. The 503 `model-unavailable` is handled locally (not toasted), because the page shows it inline with the evidence.
+  - `ChatStore` (signals): `messages`, `pending` + `pendingSince`, `error`, `conversationId`, plus the evidence panel's `panel` and `open`.
+    - An answer lists its citations in the panel. An answer without one lists its evidence.
+    - Opening a citation reads `startLine-10 … endLine+10`. The server clamps `to`. A late read never overwrites a newer one.
+  - `AnswerView`:
+    - The text is split by `splitAnswer` on `[E\d{1,3}]` into text and `CitationChip`s. A marker naming no citation stays plain text. Everything renders as text (SEC-9).
+    - Banners for INSUFFICIENT_EVIDENCE (with nearest evidence) and EVIDENCE_ONLY.
+    - Warnings, uncertainties, suggested tests, and a `<details>` footer with model, ms and dropped citations.
+  - `CitationChip`: a native button labelled `E2 · OwnerController.java:41–58`, with an `aria-label` and `aria-pressed` (FE-11).
+  - `EvidencePanel`: the citation list, the cited lines highlighted in `CodeViewer`, and an "Open in explorer" deep link.
+  - `ChatPage` shows "Retrieving evidence…" for 3 s, then "Generating the answer…", with elapsed seconds, labelled as an estimate. The input is disabled while a question is pending. Ctrl+Enter sends.
+- **Bug found in step 6 and fixed:** the chat's `DiagnosticsResponse` had the same simple name as retrieval's, so springdoc emitted one schema. `ChatResponse.diagnostics` was typed as retrieval's diagnostics in `openapi.json` and the generated TS.
+  - Renamed to `AnswerDiagnosticsResponse`.
+  - New `ArchitectureTest.webDtosHaveUniqueSimpleNames` makes any repeat fail the build.
+- **Measured: first real end-to-end question**, `local` backend + Ollama `qwen2.5-coder:7b`, "How does the REST API add a new pet to an owner?" at `5180cc9`:
+  - ANSWERED with 7 claims citing E2 `OwnerRestControllerV1.java:139-156` (the `addPetToOwner` method) and E3 `openapi.yml:351-410`. 0 dropped citations.
+  - Retrieval took 166 ms; the model took **465,910 ms** for 5,911 input and 523 output tokens. The **first attempt hit the 5-minute timeout**, and the one retry finished in about 2.8 min, probably helped by Ollama's prompt cache.
+  - **The model wrote no inline `[E…]` markers in the answer text**, only claim citations. So `AnswerView` now also lists **Claims, each with its chips**, and every citation can be opened even without markers.
+- **Step 1's done-when, Ollama adapter half: verified.** The answer's `chat_message.llm_call_id` points to `llm_call` row 1 (OK, `qa-answer.v1`, tokens and latency set, no content). The OpenAI-compatible adapter half is still open (owner).
+- Tests:
+  - `answer-text.spec` (5: splitting, unknown and wrong-case markers as text, edges, markup stays text, labels);
+  - `answer-view.spec` (8: chips, claims with chips, chip click, native-button keyboard semantics, both mode banners, lists and diagnostics, a gated answer says "not called");
+  - `chat-store.spec` (8: ask, continued conversation, ignored double ask and blank question, evidence instead of citations, 503 with evidence, other failures, ±10-line read clamped to 1, stale read);
+  - `chat-page.spec` (2: ask → pending/disabled → answer → chip → panel highlights exactly lines 4–9 and links to the explorer; empty state).
+  - Keyboard activation is the native `<button>`'s. jsdom doesn't synthesize click from Enter or Space, so the test pins the button semantics, not a key event.
+- Verified:
+  - frontend `format:check`, `lint`, **68 tests**, `build`. The initial bundle is unchanged at 663 kB, still over the 500 kB warning budget from M1; the chat is lazy-loaded.
+  - backend `./mvnw clean verify` green, **782 tests**, 2 skipped.
+  - gitleaks clean on `frontend/src`, `backend/src` and `docs`.
+- **Not verified (owner):** step 7's done-when in a real browser (`npm start`, ask a PetClinic question, click a citation). Expect a wait of several minutes per answer.
+- **Open for the owner:**
+  - **The 5-minute `devmind.ai.chat.timeout` / `devmind.qa.answer.timeout` is too short for a ~6k-token prompt on this CPU.** Every first attempt may time out and double the wait.
+  - Options: raise both timeouts to about 10 m, or lower `devmind.retrieval.context-budget-tokens`. The second is a retrieval default change, so it needs an eval run (AI-10). Decide before the step 9 benchmark runs, which will otherwise take twice as long.
+- Next: step 8, QA evaluation.
