@@ -9,7 +9,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -20,6 +23,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -173,4 +180,22 @@ class ArchitectureTest {
             .should()
             .notBeAnnotatedWith(Transactional.class)
             .because("SPRING-2: declare transactions on application services");
+
+    /**
+     * API-10: springdoc names a schema after the DTO's simple class name, so two web DTOs with the same name share one
+     * schema and one of them is documented wrong (found in M4 step 7: the chat and retrieval {@code DiagnosticsResponse}).
+     */
+    @ArchTest
+    static void webDtosHaveUniqueSimpleNames(JavaClasses classes) {
+        Map<String, List<String>> byName = classes.stream()
+                .filter(type -> type.getPackageName().contains(".internal.web"))
+                .filter(type -> type.isRecord() || type.isEnum())
+                .collect(Collectors.groupingBy(
+                        JavaClass::getSimpleName,
+                        TreeMap::new,
+                        Collectors.mapping(JavaClass::getName, Collectors.toList())));
+        assertThat(byName)
+                .as("web DTO simple names must be unique, or their OpenAPI schemas collide")
+                .allSatisfy((name, types) -> assertThat(types).as(name).hasSize(1));
+    }
 }

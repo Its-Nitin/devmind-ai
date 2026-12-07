@@ -320,11 +320,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AnswerDiagnosticsResponse: {
+      /** Format: int32 */
+      droppedCitations: number;
+      model?: string | null;
+      /** Format: int64 */
+      modelMs?: number | null;
+      /** Format: int64 */
+      retrievalMs: number;
+    };
     AnswerResponse: {
       answer?: string | null;
       citations: components['schemas']['CitationResponse'][];
       claims: components['schemas']['ClaimResponse'][];
-      diagnostics: components['schemas']['DiagnosticsResponse'];
+      diagnostics: components['schemas']['AnswerDiagnosticsResponse'];
       evidence: components['schemas']['CitationResponse'][];
       /** @enum {string} */
       mode: 'ANSWERED' | 'EVIDENCE_ONLY' | 'INSUFFICIENT_EVIDENCE';
@@ -345,7 +354,7 @@ export interface components {
       claims: components['schemas']['ClaimResponse'][];
       /** Format: uuid */
       conversationId: string;
-      diagnostics: components['schemas']['DiagnosticsResponse'];
+      diagnostics: components['schemas']['AnswerDiagnosticsResponse'];
       evidence: components['schemas']['CitationResponse'][];
       /** @enum {string} */
       mode: 'ANSWERED' | 'EVIDENCE_ONLY' | 'INSUFFICIENT_EVIDENCE';

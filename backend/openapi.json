@@ -1603,6 +1603,27 @@
   },
   "components" : {
     "schemas" : {
+      "AnswerDiagnosticsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "droppedCitations" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "model" : {
+            "type" : [ "string", "null" ]
+          },
+          "modelMs" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "retrievalMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "droppedCitations", "retrievalMs" ]
+      },
       "AnswerResponse" : {
         "type" : "object",
         "properties" : {
@@ -1622,7 +1643,7 @@
             }
           },
           "diagnostics" : {
-            "$ref" : "#/components/schemas/DiagnosticsResponse"
+            "$ref" : "#/components/schemas/AnswerDiagnosticsResponse"
           },
           "evidence" : {
             "type" : "array",
@@ -1700,7 +1721,7 @@
             "format" : "uuid"
           },
           "diagnostics" : {
-            "$ref" : "#/components/schemas/DiagnosticsResponse"
+            "$ref" : "#/components/schemas/AnswerDiagnosticsResponse"
           },
           "evidence" : {
             "type" : "array",

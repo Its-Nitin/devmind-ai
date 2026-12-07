@@ -51,7 +51,7 @@ final class ChatResponses {
             List<String> uncertainties,
             List<String> suggestedTests,
             List<String> warnings,
-            DiagnosticsResponse diagnostics) {
+            AnswerDiagnosticsResponse diagnostics) {
 
         static ChatResponse of(ChatResult result) {
             AnswerResponse body = AnswerResponse.of(result.answer());
@@ -82,7 +82,7 @@ final class ChatResponses {
             List<String> uncertainties,
             List<String> suggestedTests,
             List<String> warnings,
-            DiagnosticsResponse diagnostics) {
+            AnswerDiagnosticsResponse diagnostics) {
 
         static AnswerResponse of(QaAnswer answer) {
             QaAnswer.Diagnostics diagnostics = answer.diagnostics();
@@ -96,7 +96,7 @@ final class ChatResponses {
                     answer.uncertainties(),
                     answer.suggestedTests(),
                     answer.warnings(),
-                    new DiagnosticsResponse(
+                    new AnswerDiagnosticsResponse(
                             diagnostics.retrievalMs(),
                             diagnostics.modelMs(),
                             diagnostics.droppedCitations(),
@@ -150,7 +150,7 @@ final class ChatResponses {
      * @param droppedCitations evidence IDs removed because the model wasn't given them
      * @param model the model that answered; null if none was called
      */
-    record DiagnosticsResponse(
+    record AnswerDiagnosticsResponse(
             long retrievalMs,
             @Schema(nullable = true) @Nullable Long modelMs,
             int droppedCitations,
