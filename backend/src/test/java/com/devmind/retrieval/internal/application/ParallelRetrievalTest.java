@@ -58,6 +58,23 @@ class ParallelRetrievalTest {
     }
 
     @Test
+    void reportsEachRetrieversRankOneScoreAndNoneWhenItReturnedNothingOrFailed() {
+        // Given
+        ParallelRetrieval parallel = new ParallelRetrieval(List.of(
+                stub(LEXICAL, () -> RetrieverHits.of(List.of(new RankedChunk(1, 1, 0.42), new RankedChunk(2, 2, 0.1)))),
+                stub(VECTOR, () -> RetrieverHits.of(List.of())),
+                stub(SYMBOL, () -> {
+                    throw new IllegalArgumentException("bad SQL");
+                })));
+
+        // When
+        ParallelRetrieval.Outcome outcome = parallel.run(QUERY, CONFIG);
+
+        // Then
+        assertThat(outcome.runs()).extracting(RetrieverRun::topScore).containsExactly(0.42, null, null);
+    }
+
+    @Test
     void runsOnlyTheEnabledRetrievers() {
         // Given
         ParallelRetrieval parallel = new ParallelRetrieval(List.of(

@@ -106,11 +106,13 @@ class ParallelRetrieval {
         try {
             Timed timed = future.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
             hits.put(name, timed.hits());
-            return new RetrieverRun(name, Status.OK, timed.hits().chunks().size(), timed.millis(), null);
+            List<RankedChunk> chunks = timed.hits().chunks();
+            Double topScore = chunks.isEmpty() ? null : chunks.getFirst().rawScore();
+            return new RetrieverRun(name, Status.OK, chunks.size(), topScore, timed.millis(), null);
         } catch (TimeoutException ex) {
             future.cancel(true);
             log.warn("Retriever {} missed the retrieval deadline and was left out", name);
-            return new RetrieverRun(name, Status.TIMED_OUT, 0, millisSince(started), null);
+            return new RetrieverRun(name, Status.TIMED_OUT, 0, null, millisSince(started), null);
         } catch (ExecutionException ex) {
             Throwable cause = ex.getCause();
             if (cause instanceof Error error) {
@@ -122,7 +124,7 @@ class ParallelRetrieval {
                     "Retriever {} failed ({}) and was left out",
                     name,
                     cause == null ? "unknown" : cause.getClass().getName());
-            return new RetrieverRun(name, Status.FAILED, 0, millisSince(started), code);
+            return new RetrieverRun(name, Status.FAILED, 0, null, millisSince(started), code);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Retrieval was interrupted", ex);

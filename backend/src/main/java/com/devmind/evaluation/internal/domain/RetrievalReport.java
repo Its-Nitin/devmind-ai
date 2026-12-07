@@ -2,6 +2,7 @@ package com.devmind.evaluation.internal.domain;
 
 import com.devmind.ai.EmbeddingModelRef;
 import com.devmind.evaluation.internal.domain.QuestionScorer.Score;
+import com.devmind.retrieval.Evidence;
 import com.devmind.retrieval.RetrievalConfig;
 import com.devmind.retrieval.RetrievalDiagnostics.LexicalMode;
 import com.devmind.retrieval.RetrieverName;
@@ -75,7 +76,8 @@ public record RetrievalReport(Header header, RetrievalMetrics.Summary summary, L
      * @param pass whether an expected item is in the top 10; always false for a question that must abstain, which
      *     isn't scored here (M4 scores abstention)
      * @param top the first 10 candidates of the fused ranking
-     * @param runs how each retriever did
+     * @param runs how each retriever did, with each one's rank-1 score
+     * @param signals the packed evidence's absolute signals, which the Q&A abstention gate reads (M4 step 5)
      * @param latencyMillis the whole retrieval
      */
     public record QuestionReport(
@@ -90,9 +92,11 @@ public record RetrievalReport(Header header, RetrievalMetrics.Summary summary, L
             List<CandidateReport> top,
             @Nullable LexicalMode lexicalMode,
             List<RetrieverRun> runs,
+            EvidenceSignals signals,
             long latencyMillis) {
 
         public QuestionReport {
+            Objects.requireNonNull(signals, "signals");
             top = List.copyOf(top);
             runs = List.copyOf(runs);
         }
@@ -100,6 +104,29 @@ public record RetrievalReport(Header header, RetrievalMetrics.Summary summary, L
         /** Whether every retriever finished. */
         public boolean complete() {
             return runs.stream().allMatch(run -> run.status() == RetrieverRun.Status.OK);
+        }
+    }
+
+    /**
+     * Absolute signals of the packed evidence, for calibrating the abstention gate on the dev split (M4 step 5).
+     *
+     * @param bestVectorSimilarity the best cosine similarity among the items; null if the vector retriever returned none
+     * @param exactSymbolHit whether any item's symbol matched a name in the question exactly
+     */
+    public record EvidenceSignals(@Nullable Double bestVectorSimilarity, boolean exactSymbolHit) {
+
+        /** The signals of {@code evidence}. */
+        public static EvidenceSignals of(List<Evidence> evidence) {
+            Double best = null;
+            boolean exact = false;
+            for (Evidence item : evidence) {
+                Double similarity = item.bestVectorSimilarity();
+                if (similarity != null && (best == null || similarity > best)) {
+                    best = similarity;
+                }
+                exact |= item.exactSymbolHit();
+            }
+            return new EvidenceSignals(best, exact);
         }
     }
 

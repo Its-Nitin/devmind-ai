@@ -9,6 +9,7 @@ import com.devmind.evaluation.internal.domain.QuestionScorer;
 import com.devmind.evaluation.internal.domain.RetrievalMetrics;
 import com.devmind.evaluation.internal.domain.RetrievalReport;
 import com.devmind.evaluation.internal.domain.RetrievalReport.CandidateReport;
+import com.devmind.evaluation.internal.domain.RetrievalReport.EvidenceSignals;
 import com.devmind.evaluation.internal.domain.RetrievalReport.Header;
 import com.devmind.evaluation.internal.domain.RetrievalReport.QuestionReport;
 import com.devmind.evaluation.internal.domain.RetrievalReport.RevisionRef;
@@ -246,6 +247,7 @@ class RetrievalEvaluation {
                 candidates,
                 result.diagnostics().lexicalMode(),
                 result.diagnostics().runs(),
+                EvidenceSignals.of(result.evidence()),
                 result.diagnostics().totalMillis());
     }
 }

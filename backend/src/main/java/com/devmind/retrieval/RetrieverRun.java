@@ -10,6 +10,9 @@ import org.jspecify.annotations.Nullable;
  * @param retriever which one
  * @param status how it ended
  * @param hits chunks it returned
+ * @param topScore the retriever's own score of its rank-1 chunk: {@code ts_rank_cd}, cosine similarity, or the
+ *     symbol match score. Not comparable across retrievers, but an absolute signal within one, which RRF ranks
+ *     discard; the Q&A abstention gate reads it (M4 step 5). Null when it returned nothing or didn't finish
  * @param millis how long it took, query embedding included; for a timeout, how long it was waited for
  * @param errorCode why it failed, e.g. {@code embedding-unavailable}; null unless {@link Status#FAILED}
  */
@@ -17,6 +20,7 @@ public record RetrieverRun(
         RetrieverName retriever,
         Status status,
         int hits,
+        @Nullable Double topScore,
         long millis,
         @Nullable String errorCode) {
 

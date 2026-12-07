@@ -12,6 +12,7 @@ import com.devmind.evaluation.internal.domain.RetrievalMetrics.Latency;
 import com.devmind.evaluation.internal.domain.RetrievalMetrics.Metrics;
 import com.devmind.evaluation.internal.domain.RetrievalMetrics.Rate;
 import com.devmind.evaluation.internal.domain.RetrievalMetrics.Summary;
+import com.devmind.evaluation.internal.domain.RetrievalReport.EvidenceSignals;
 import com.devmind.evaluation.internal.domain.RetrievalReport.QuestionReport;
 import com.devmind.retrieval.Evidence;
 import com.devmind.retrieval.FusedCandidate;
@@ -163,6 +164,19 @@ class RetrievalMetricsTest {
         return new Question(id, category, "dev", null, "?", List.of(expected), mustAbstain, null);
     }
 
+    @Test
+    void readsTheBestVectorSimilarityAndAnyExactSymbolHitOfThePackedEvidence() {
+        // Given
+        List<Evidence> evidence = List.of(
+                new Evidence("E1", List.of(1L), "a", null, 1, 5, "a", "x", 0.1, Map.of(), 0.4, false),
+                new Evidence("E2", List.of(2L), "b", null, 1, 5, "b", "x", 0.1, Map.of(), null, true),
+                new Evidence("E3", List.of(3L), "c", null, 1, 5, "c", "x", 0.1, Map.of(), 0.7, false));
+
+        // When / Then
+        assertThat(EvidenceSignals.of(evidence)).isEqualTo(new EvidenceSignals(0.7, true));
+        assertThat(EvidenceSignals.of(List.of())).isEqualTo(new EvidenceSignals(null, false));
+    }
+
     private static Evidence evidence(String id, String path) {
         return new Evidence(id, List.of(1L), path, null, 1, 5, path, "x", 0.1, Map.of(), null, false);
     }
@@ -171,7 +185,7 @@ class RetrievalMetricsTest {
             Question question, List<FusedCandidate> candidates, long millis, boolean complete) {
         Score score = QuestionScorer.score(question, candidates, List.of());
         RetrieverRun run = new RetrieverRun(
-                LEXICAL, complete ? RetrieverRun.Status.OK : RetrieverRun.Status.TIMED_OUT, 0, millis, null);
+                LEXICAL, complete ? RetrieverRun.Status.OK : RetrieverRun.Status.TIMED_OUT, 0, null, millis, null);
         return new QuestionReport(
                 question.id(),
                 question.category(),
@@ -184,6 +198,7 @@ class RetrievalMetricsTest {
                 List.of(),
                 null,
                 List.of(run),
+                new EvidenceSignals(null, false),
                 millis);
     }
 }
