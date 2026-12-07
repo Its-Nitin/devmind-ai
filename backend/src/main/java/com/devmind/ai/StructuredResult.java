@@ -14,6 +14,8 @@ import org.jspecify.annotations.Nullable;
  * @param usage tokens across all attempts of this logical call
  * @param latency wall time across all attempts
  * @param model the model that answered, or the configured one when none did
+ * @param callId the internal ID of the call's {@code llm_call} audit row, for linking records to it; set by the port,
+ *     null only before the call is audited. Never sent to clients (API-5)
  * @param <T> the output record type
  */
 public record StructuredResult<T>(
@@ -22,7 +24,8 @@ public record StructuredResult<T>(
         List<String> validationErrors,
         Usage usage,
         Duration latency,
-        String model) {
+        String model,
+        @Nullable Long callId) {
 
     /** How a logical call ended; stored in {@code llm_call.outcome}. */
     public enum Outcome {
@@ -53,6 +56,11 @@ public record StructuredResult<T>(
     /** A call that produced no value. */
     public static <T> StructuredResult<T> failed(
             Outcome outcome, List<String> validationErrors, Usage usage, Duration latency, String model) {
-        return new StructuredResult<>(null, outcome, validationErrors, usage, latency, model);
+        return new StructuredResult<>(null, outcome, validationErrors, usage, latency, model, null);
+    }
+
+    /** This result, linked to its {@code llm_call} audit row. */
+    public StructuredResult<T> withCallId(long auditRowId) {
+        return new StructuredResult<>(value, outcome, validationErrors, usage, latency, model, auditRowId);
     }
 }

@@ -91,6 +91,8 @@ class AuditingChatModelPortTest {
                 .containsEntry("outcome", "OK");
         assertThat((Integer) row.get("latency_ms")).isNotNegative();
         assertThat(row.get("created_at")).isNotNull();
+        // And: the result links to that row
+        assertThat(result.callId()).isEqualTo(row.get("id"));
     }
 
     @Test
@@ -213,7 +215,7 @@ class AuditingChatModelPortTest {
 
     private Map<String, @Nullable Object> row(String correlationId) {
         return jdbc.sql("""
-                        SELECT project_id, purpose, provider, model, prompt_id, prompt_version, input_tokens,
+                        SELECT id, project_id, purpose, provider, model, prompt_id, prompt_version, input_tokens,
                                output_tokens, latency_ms, outcome, created_at
                         FROM llm_call WHERE correlation_id = ?""").param(correlationId).query().singleRow();
     }

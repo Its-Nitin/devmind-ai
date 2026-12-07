@@ -12,13 +12,14 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Objects;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The {@link ChatModelPort}: runs {@link StructuredChatModel}, then writes one {@code llm_call} row per logical call
- * in its own short transaction (AI-2), so the row survives a caller's rollback and no transaction stays open during
+ * in its own short transaction (AI-2) and returns the result linked to it, so the row survives a caller's rollback and no transaction stays open during
  * the model call. Also records metrics. Rows and metrics never hold prompt or response content (AI-13).
  *
  * <p>An unexpected exception is audited as {@code ERROR} and rethrown. A failed audit write propagates: a call must
@@ -67,11 +68,12 @@ final class AuditingChatModelPort implements ChatModelPort {
                     delegate.configuredModel());
             throw e;
         }
-        audit(request, result.outcome(), result.usage(), result.latency(), result.model());
-        return result;
+        long callId = audit(request, result.outcome(), result.usage(), result.latency(), result.model());
+        return result.withCallId(callId);
     }
 
-    private void audit(StructuredRequest<?> request, Outcome outcome, Usage usage, Duration latency, String model) {
+    /** Writes the row and records the metrics; returns the row's ID. */
+    private long audit(StructuredRequest<?> request, Outcome outcome, Usage usage, Duration latency, String model) {
         String storedModel = model.length() > MAX_MODEL_LENGTH ? model.substring(0, MAX_MODEL_LENGTH) : model;
         LlmCall row = new LlmCall(
                 request.projectId(),
@@ -86,7 +88,7 @@ final class AuditingChatModelPort implements ChatModelPort {
                 outcome.name(),
                 request.correlationId(),
                 clock.instant());
-        auditTransaction.executeWithoutResult(status -> queries.insert(row));
+        Long id = auditTransaction.execute(status -> queries.insert(row));
 
         Timer.builder("devmind.llm.latency")
                 .description("Wall time per logical chat call, retries included")
@@ -108,6 +110,7 @@ final class AuditingChatModelPort implements ChatModelPort {
         if (output != null) {
             outputTokens.increment(output);
         }
+        return Objects.requireNonNull(id, "the audit insert returns the row ID");
     }
 
     private static Counter tokenCounter(MeterRegistry meters, String direction) {

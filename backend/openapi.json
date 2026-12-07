@@ -183,6 +183,99 @@
         "tags" : [ "Auth" ]
       }
     },
+    "/api/conversations/{conversationId}/messages" : {
+      "get" : {
+        "operationId" : "listMessages",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Zero-based page index",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelMessageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid request (code: validation-failed lists the fields in errors)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not signed in (code: unauthenticated)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not found, or not yours (code: <resource>-not-found)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected error (code: internal-error)"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "summary" : "List the messages of one of your conversations",
+        "tags" : [ "Chat" ]
+      }
+    },
     "/api/jobs/{jobId}" : {
       "get" : {
         "operationId" : "getJob",
@@ -572,6 +665,202 @@
         } ],
         "summary" : "Get one of your projects",
         "tags" : [ "Projects" ]
+      }
+    },
+    "/api/projects/{projectId}/chat" : {
+      "post" : {
+        "description" : "Retrieves evidence from one indexed revision and, if any is relevant, asks the chat model. Every citation is an evidence ID the server issued and resolved to lines of that revision. Abstaining and falling back to evidence are answers (mode), not errors. The question and the answer are stored in the conversation.",
+        "operationId" : "chat",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid request (code: validation-failed lists the fields in errors)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not signed in (code: unauthenticated)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "CSRF token missing or invalid (code: invalid-csrf-token)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such project, conversation (code: conversation-not-found) or revision (code: revision-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The revision isn't READY (code: revision-not-ready), the prefix matches several commits (code: revision-ambiguous), or it was indexed with another embedding model (code: revision-outdated)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected error (code: internal-error)"
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The chat model timed out or failed (code: model-unavailable; the problem also has revision and evidence, the evidence found), or the embedding model can't be reached (code: embedding-unavailable, embedding-model-not-found). Nothing is stored."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "summary" : "Ask a question about a revision",
+        "tags" : [ "Chat" ]
+      }
+    },
+    "/api/projects/{projectId}/conversations" : {
+      "get" : {
+        "operationId" : "listConversations",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Zero-based page index",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 100,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelConversationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid request (code: validation-failed lists the fields in errors)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not signed in (code: unauthenticated)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not found, or not yours (code: <resource>-not-found)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected error (code: internal-error)"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "summary" : "List your conversations about a project",
+        "tags" : [ "Chat" ]
       }
     },
     "/api/projects/{projectId}/index-jobs" : {
@@ -1314,6 +1603,205 @@
   },
   "components" : {
     "schemas" : {
+      "AnswerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : [ "string", "null" ]
+          },
+          "citations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CitationResponse"
+            }
+          },
+          "claims" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimResponse"
+            }
+          },
+          "diagnostics" : {
+            "$ref" : "#/components/schemas/DiagnosticsResponse"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CitationResponse"
+            }
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "ANSWERED", "EVIDENCE_ONLY", "INSUFFICIENT_EVIDENCE" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "suggestedTests" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "uncertainties" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "citations", "claims", "diagnostics", "evidence", "mode", "suggestedTests", "uncertainties", "warnings" ]
+      },
+      "ChatRequest" : {
+        "type" : "object",
+        "properties" : {
+          "conversationId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "question" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "revision" : {
+            "type" : "string",
+            "pattern" : "^[0-9a-f]{7,40}$"
+          }
+        },
+        "required" : [ "question", "revision" ]
+      },
+      "ChatResponse" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : [ "string", "null" ]
+          },
+          "citations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CitationResponse"
+            }
+          },
+          "claims" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClaimResponse"
+            }
+          },
+          "conversationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "diagnostics" : {
+            "$ref" : "#/components/schemas/DiagnosticsResponse"
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CitationResponse"
+            }
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "ANSWERED", "EVIDENCE_ONLY", "INSUFFICIENT_EVIDENCE" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "revision" : {
+            "type" : "string"
+          },
+          "suggestedTests" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "uncertainties" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "citations", "claims", "conversationId", "diagnostics", "evidence", "mode", "revision", "suggestedTests", "uncertainties", "warnings" ]
+      },
+      "CitationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "endLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "evidenceId" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "startLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "symbol" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "endLine", "evidenceId", "path", "startLine" ]
+      },
+      "ClaimResponse" : {
+        "type" : "object",
+        "properties" : {
+          "evidenceIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "evidenceIds", "text" ]
+      },
+      "ConversationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "conversationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastMessageAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "messages" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "conversationId", "createdAt", "messages" ]
+      },
       "CreateProjectRequest" : {
         "type" : "object",
         "properties" : {
@@ -1576,6 +2064,33 @@
         },
         "required" : [ "email", "password" ]
       },
+      "MessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AnswerResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "revision" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "USER", "ASSISTANT" ]
+          }
+        },
+        "required" : [ "content", "createdAt", "revision", "role" ]
+      },
       "PageMetadata" : {
         "type" : "object",
         "properties" : {
@@ -1597,6 +2112,36 @@
           }
         },
         "required" : [ "number", "size", "totalElements", "totalPages" ]
+      },
+      "PagedModelConversationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConversationResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
+      "PagedModelMessageResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MessageResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
       },
       "PagedModelProjectResponse" : {
         "type" : "object",

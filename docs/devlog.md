@@ -702,3 +702,68 @@ Done by an AI assistant at the owner's request. Nothing is committed.
   - `RecordSchemaGeneratorTest` (3), `QaModelOutputTest` (4: snapshot, valid answers, every forbidden shape, missing lists), `ClasspathPromptRegistryTest` (+3 for fragments), `AuditingChatModelPortTest` (+1: a REPAIRED call is one row).
 - Verified: `./mvnw clean verify` green, **742 tests** (727 + 15 new), 2 skipped, with Error Prone, NullAway, Spotless, 0 Checkstyle violations, Modernizer and JaCoCo. gitleaks clean on `backend/src`.
 - Next: step 4, the citation validator and outcome types (`qa`).
+
+## 2026-12-07 — M4 (session 2): steps 4–6, citation validator, abstention gate, chat endpoint
+- **Step 4, outcome types and `CitationValidator`:**
+  - Public in `qa`: the sealed `QaOutcome` (`Answered`, `EvidenceOnly`, `InsufficientEvidence`, JAVA-7), `CitedEvidence` and `ValidatedClaim`.
+  - `qa.internal.domain.CitationValidator` is a pure function. It drops IDs the model wasn't given (case-sensitive) and dedupes. A claim left with no ID becomes `Unverified: <claim>` in the uncertainties. Unknown inline `[E7]` markers are removed, along with the space before them.
+  - Abstention wins over everything else. No claim kept → `EvidenceOnly(NO_VALID_CITATIONS)`.
+  - **Decisions beyond the step text:**
+    - `droppedCitations` counts every removed occurrence, in claims *and* answer text: both would have been shown.
+    - `citations` lists first-use order with the answer text first, then claims. Every inline chip therefore resolves, even one cited only in the text.
+    - "No valid citations" means no *claim* kept one. A valid marker in the text alone doesn't make an answer.
+  - Metric `devmind.citations.dropped`, incremented by `QaService`. The domain stays free of Micrometer.
+  - Coverage: 16/16 branches (`CitationValidatorTest`, 10 tests).
+- **Step 5, abstention gate:**
+  - `AbstentionGate` (pure) clears on `exactSymbolHit || bestVectorSimilarity ≥ 0.61 || lexicalTopScore ≥ 0.40`. No evidence never clears.
+  - **Public API change in `retrieval`:** `RetrieverRun` gained `topScore`, the retriever's rank-1 raw score. RRF throws the absolute scores away, and the lexical `ts_rank_cd` was nowhere public. It's additive: one more nullable component.
+  - The retrieval eval report gained per-question `signals` (best vector similarity and any exact symbol hit of the packed evidence) for calibration.
+  - Calibrated on dev only: [abstention-calibration.md](../evaluation/reports/abstention-calibration.md), from run `20261207-145345-abstention-calibration`. 24/24 answerable questions kept, 4/5 must-abstain gated (q018 gets through).
+    - **The margins are thin:** q017 sits 0.0014 below the vector threshold, and q015 sits 0.0059 above it.
+    - Config: `devmind.qa.abstain.*` (`QaProperties`).
+- **Step 6, `QaService`, conversations, endpoints:**
+  - `V8__conversation.sql`. **Deviation from the step text:** `conversation.user_id` is a `uuid` referencing `app_user(public_id)`, like `project.owner_id` (V2), because `qa` only knows the public `UserId`.
+    - Also added: a CHECK that only ASSISTANT messages carry `answer`, and one that only they carry `llm_call_id`.
+    - `conversation_project_idx` is `(project_id, created_at)` for the list.
+  - Persistence is `JdbcClient` (`ConversationQueries`), not JPA. ADR-0005 lists conversations under JPA, but DB-4 only *limits* JPA, and `job` set the precedent. The jsonb answer and the lateral list query are plain SQL.
+  - **Public API change in `ai`:** `StructuredResult` gained `callId`, the `llm_call` row's ID. `AuditingChatModelPort` sets it, so `chat_message.llm_call_id` can be filled. Without it the column would always be null.
+  - `QaService.ask` runs the steps in this order:
+    1. Owner check first.
+    2. Conversation lookup (UUID **and** user **and** project, else 404 `conversation-not-found`).
+    3. `readyRevision`.
+    4. Retrieval, with no transaction open.
+    5. Gate.
+    6. Prompt.
+    7. `ChatModelPort` (temperature 0, 2048 tokens, 5 m).
+    8. Validator.
+    9. Both messages stored in one `TransactionTemplate` transaction. A new conversation is created only then, so a failed call leaves no empty conversation.
+  - On `INVALID_OUTPUT`, the answer is `EvidenceOnly(MODEL_OUTPUT_INVALID)`. On `TIMEOUT`/`ERROR`, `ModelUnavailableException` → 503 `model-unavailable`, with `revision` and `evidence` properties, and nothing stored.
+  - **Shared change:** `DomainException.properties()` (empty by default). `ProblemDetailsAdvice` copies the properties into the problem.
+  - **Step 2's open point, closed:** evidence whose path or symbol contains `"`, `<`, `>` or a control character is left out of the prompt and can't be cited. A WARN log records the evidence ID only.
+  - A retriever that failed or timed out adds a user-facing warning.
+  - `QaAnswer` is one flat shape for the API response and the stored `chat_message.answer`.
+  - The response adds `reason` and `evidence` to the step's example. `evidence` is what the UI shows for EVIDENCE_ONLY and INSUFFICIENT_EVIDENCE, so `citations` only ever means "cited".
+  - Endpoints:
+    - `POST /api/projects/{projectId}/chat`;
+    - `GET /api/projects/{projectId}/conversations` (paged, newest first);
+    - `GET /api/conversations/{conversationId}/messages` (paged, oldest first).
+  - All three are in the authz matrix. The new `ConversationOwnerScoped` row checks that a stranger gets 404 and the conversation's user gets 2xx.
+  - OpenAPI and the frontend types are regenerated. Threat model: T20 added; T4, T6 and T13 updated.
+- Tests:
+  - `CitationValidatorTest` (10);
+  - `AbstentionGateTest` (7);
+  - `QaServiceTest` (8, Testcontainers + `FakeChatModel`): answered and stored with the `llm_call` link; gated with no model call; model abstention; invalid output after one repair; timeout stores nothing; continued conversation; foreign conversation 404; stranger gets `project-not-found` first;
+  - `QaServiceEvidenceTest` (2);
+  - `ChatControllerTest` (4: response contract, 503 body, history, validation);
+  - one more test each in `ParallelRetrievalTest`, `RetrievalMetricsTest` and `AuditingChatModelPortTest`;
+  - the authz matrix.
+- `RetrievalFixture` and `TestProjects` can now index into a given user's project. Test projects get unique names.
+- Verified:
+  - `./mvnw clean verify` green, **781 tests**, 2 skipped (the Windows symlink skips), 0 Checkstyle violations;
+  - frontend `format:check` and `lint` pass;
+  - gitleaks clean on `backend/src`, `docs`, `evaluation` and full history.
+- **Not done (owner):** step 1's manual done-when check. It's easy now: ask a question in the running `local` app via `POST /api/projects/{id}/chat` and look for the `llm_call` row and the `chat_message.llm_call_id` link. Repeat with `devmind.ai.chat.provider=openai-compatible` against `http://localhost:11434/v1`.
+- **Later:**
+  - On `MODEL_ABSTAINED`, the model's `uncertainties` (what's missing) are dropped, because `InsufficientEvidence` has no field for them. Worth showing in the UI (step 7 or 8).
+  - The response has no gate signals. Step 8's eval needs them per question, and `AbstentionGate.signals` already computes them.
+- Next: step 7, the chat UI.

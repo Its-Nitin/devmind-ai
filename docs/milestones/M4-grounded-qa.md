@@ -1,4 +1,4 @@
-# M4 — Grounded Q&A: Step-by-step Plan
+☑ |☑ |☑ |☑ |☑ |# M4 — Grounded Q&A: Step-by-step Plan
 
 | | |
 |---|---|
@@ -16,11 +16,11 @@
 | # | Step | PR | Time | Done |
 |---|---|---|---|---|
 | 1 | `ChatModelPort`, adapters, fake, `llm_call` audit | `feat/ai-chat-port` | 3 h | ☐ |
-| 2 | Prompt registry + `qa-answer.v1` | `feat/ai-prompts` | 1–2 h | ☐ |
-| 3 | Structured output: schema, validation, one repair | `feat/ai-structured-output` | 2 h | ☐ |
-| 4 | Citation validator + outcome types | `feat/qa-citations` | 1–2 h | ☐ |
-| 5 | Abstention gate + calibration | `feat/qa-abstention` | 1–2 h | ☐ |
-| 6 | `QaService`, conversations, chat endpoint | `feat/qa-chat-api` | 2–3 h | ☐ |
+| 2 | Prompt registry + `qa-answer.v1` | `feat/ai-prompts` | 1–2 h | ☑ |
+| 3 | Structured output: schema, validation, one repair | `feat/ai-structured-output` | 2 h | ☑ |
+| 4 | Citation validator + outcome types | `feat/qa-citations` | 1–2 h | ☑ |
+| 5 | Abstention gate + calibration | `feat/qa-abstention` | 1–2 h | ☑ |
+| 6 | `QaService`, conversations, chat endpoint | `feat/qa-chat-api` | 2–3 h | ☑ |
 | 7 | UI: chat, citation chips, evidence panel | `feat/fe-chat` | 3 h | ☐ |
 | 8 | QA evaluation: automatic + manual metrics, response cache | `feat/evaluation-qa` | 2–3 h | ☐ |
 | 9 | Benchmark run + Experiment C | `eval/qa-baseline` | 2 h | ☐ |

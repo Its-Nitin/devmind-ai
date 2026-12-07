@@ -147,7 +147,10 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     }
 
     private ResponseEntity<Object> domainProblem(HttpStatus status, DomainException ex, WebRequest request) {
-        return problem(status, ex.code(), messageOf(ex.getMessage()), request);
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(status, messageOf(ex.getMessage()));
+        ex.properties().forEach(body::setProperty);
+        body.setProperty("code", ex.code());
+        return createResponseEntity(body, new HttpHeaders(), status, request);
     }
 
     private ResponseEntity<Object> problem(HttpStatus status, String code, String detail, WebRequest request) {

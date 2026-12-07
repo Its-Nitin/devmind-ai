@@ -1,6 +1,7 @@
 package com.devmind.support;
 
 import com.devmind.identity.UserId;
+import com.devmind.project.ProjectId;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -10,8 +11,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 public final class TestProjects {
 
-    /** A project and its owner; {@code id} is the internal {@code project.id}. */
-    public record OwnedProject(UserId owner, long id) {}
+    /** A project and its owner; {@code id} is the internal {@code project.id}, {@code publicId} the API one. */
+    public record OwnedProject(UserId owner, long id, ProjectId publicId) {}
 
     private final JdbcClient jdbc;
 
@@ -29,15 +30,20 @@ public final class TestProjects {
     }
 
     public OwnedProject insertProject() {
-        UserId owner = insertUser();
+        return insertProject(insertUser());
+    }
+
+    /** A project of an existing user, e.g. one signed in through {@link TestUsers}. */
+    public OwnedProject insertProject(UserId owner) {
+        UUID publicId = UUID.randomUUID();
         long id = jdbc.sql("""
                         INSERT INTO project (public_id, owner_id, name, source_type, source_location, created_at)
-                        VALUES (?, ?, 'p', 'LOCAL', '/targets/p', now())
+                        VALUES (?, ?, ?, 'LOCAL', '/targets/p', now())
                         RETURNING id
                         """)
-                .params(UUID.randomUUID(), owner.value())
+                .params(publicId, owner.value(), "p-" + publicId)
                 .query(Long.class)
                 .single();
-        return new OwnedProject(owner, id);
+        return new OwnedProject(owner, id, new ProjectId(publicId));
     }
 }

@@ -60,6 +60,15 @@ devmind:
     max-clone-size: 200MB
     max-files: 20000
     max-file-size: 512KB # larger files are skipped and counted
+  qa: # QaProperties (M4)
+    abstain: # AI-9 gate before any model call; calibrated on the dev split, see
+      # evaluation/reports/abstention-calibration.md. Recalibrate after changing the embedding model or lexical config.
+      min-vector-similarity: 0.61
+      min-lexical-score: 0.40
+    answer: # the qa-answer call (AI-8); devmind.ai.chat caps budget and timeout
+      max-output-tokens: 2048
+      temperature: 0
+      timeout: 5m
   retrieval: # RetrievalProperties -> RetrievalConfig (ADR-0007, AI-10): every eval report records these; changing one
     # needs an eval run in the same commit
     retrievers: [LEXICAL, VECTOR, SYMBOL] # Experiment A toggles this

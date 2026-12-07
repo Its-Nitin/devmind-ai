@@ -1,6 +1,7 @@
 package com.devmind.shared;
 
 import java.io.Serial;
+import java.util.Map;
 
 /**
  * Base for expected domain failures that map to a ProblemDetail (ERR-1). Modules subclass {@link NotFoundException}
@@ -29,5 +30,15 @@ public abstract class DomainException extends RuntimeException {
     /** Returns the stable problem code, never null. */
     public String code() {
         return code;
+    }
+
+    /**
+     * Extra ProblemDetail properties for this occurrence, e.g. the evidence a failed answer still has. User-safe like
+     * the detail. None by default.
+     *
+     * @return property values by name, never null; names must not clash with the standard ones
+     */
+    public Map<String, Object> properties() {
+        return Map.of();
     }
 }

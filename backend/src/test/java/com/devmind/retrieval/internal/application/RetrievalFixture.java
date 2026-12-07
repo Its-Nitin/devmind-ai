@@ -2,9 +2,11 @@ package com.devmind.retrieval.internal.application;
 
 import static com.devmind.support.GitFixture.tree;
 
+import com.devmind.identity.UserId;
 import com.devmind.indexing.IndexedRevision;
 import com.devmind.indexing.IndexingApi;
 import com.devmind.indexing.internal.application.IndexFixtures;
+import com.devmind.project.ProjectId;
 import com.devmind.support.GitFixture;
 import com.devmind.support.TestProjects;
 import java.nio.file.Path;
@@ -95,19 +97,26 @@ public final class RetrievalFixture implements AutoCloseable {
     static final String README = "# Pet clinic\n\nOwners have pets. Visits are validated before they are saved.\n";
 
     private final GitFixture repo;
+    private final TestProjects.OwnedProject project;
     private final long projectId;
     private final String before;
     private final String after;
 
-    private RetrievalFixture(GitFixture repo, long projectId, String before, String after) {
+    private RetrievalFixture(GitFixture repo, TestProjects.OwnedProject project, String before, String after) {
         this.repo = repo;
-        this.projectId = projectId;
+        this.project = project;
+        this.projectId = project.id();
         this.before = before;
         this.after = after;
     }
 
-    /** Builds the repository under {@code temp} and indexes both commits into a new project. */
+    /** Builds the repository under {@code temp} and indexes both commits into a new project of a new user. */
     public static RetrievalFixture index(ApplicationContext context, JdbcClient jdbc, Path temp) {
+        return index(context, jdbc, temp, new TestProjects(jdbc).insertUser());
+    }
+
+    /** Like {@link #index(ApplicationContext, JdbcClient, Path)}, into a new project of {@code owner}. */
+    public static RetrievalFixture index(ApplicationContext context, JdbcClient jdbc, Path temp, UserId owner) {
         Path work = temp.resolve("clinic");
         GitFixture repo = GitFixture.init(work);
         GitFixture.Tree files = tree().file("README.md", README)
@@ -118,14 +127,25 @@ public final class RetrievalFixture implements AutoCloseable {
         String before = repo.commit("main", files).name();
         String after = repo.commit("main", files.file("src/main/java/com/acme/BillingService.java", BILLING_SERVICE))
                 .name();
-        long projectId = new TestProjects(jdbc).insertProject().id();
-        IndexFixtures.index(context, projectId, work, before);
-        IndexFixtures.index(context, projectId, work, after);
-        return new RetrievalFixture(repo, projectId, before, after);
+        TestProjects.OwnedProject project = new TestProjects(jdbc).insertProject(owner);
+        IndexFixtures.index(context, project.id(), work, before);
+        IndexFixtures.index(context, project.id(), work, after);
+        return new RetrievalFixture(repo, project, before, after);
     }
 
+    /** The internal project ID. */
     public long projectId() {
         return projectId;
+    }
+
+    /** The project's public ID, as the API takes it. */
+    public ProjectId project() {
+        return project.publicId();
+    }
+
+    /** The project's owner. */
+    public UserId owner() {
+        return project.owner();
     }
 
     /** The commit without billing. */

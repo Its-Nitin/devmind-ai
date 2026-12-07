@@ -78,6 +78,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/conversations/{conversationId}/messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the messages of one of your conversations */
+    get: operations['listMessages'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/jobs/{jobId}': {
     parameters: {
       query?: never;
@@ -126,6 +143,43 @@ export interface paths {
     post?: never;
     /** Delete one of your projects */
     delete: operations['deleteProject'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{projectId}/chat': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask a question about a revision
+     * @description Retrieves evidence from one indexed revision and, if any is relevant, asks the chat model. Every citation is an evidence ID the server issued and resolved to lines of that revision. Abstaining and falling back to evidence are answers (mode), not errors. The question and the answer are stored in the conversation.
+     */
+    post: operations['chat'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{projectId}/conversations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List your conversations about a project */
+    get: operations['listConversations'];
+    put?: never;
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -266,6 +320,65 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AnswerResponse: {
+      answer?: string | null;
+      citations: components['schemas']['CitationResponse'][];
+      claims: components['schemas']['ClaimResponse'][];
+      diagnostics: components['schemas']['DiagnosticsResponse'];
+      evidence: components['schemas']['CitationResponse'][];
+      /** @enum {string} */
+      mode: 'ANSWERED' | 'EVIDENCE_ONLY' | 'INSUFFICIENT_EVIDENCE';
+      reason?: string | null;
+      suggestedTests: string[];
+      uncertainties: string[];
+      warnings: string[];
+    };
+    ChatRequest: {
+      /** Format: uuid */
+      conversationId?: string | null;
+      question: string;
+      revision: string;
+    };
+    ChatResponse: {
+      answer?: string | null;
+      citations: components['schemas']['CitationResponse'][];
+      claims: components['schemas']['ClaimResponse'][];
+      /** Format: uuid */
+      conversationId: string;
+      diagnostics: components['schemas']['DiagnosticsResponse'];
+      evidence: components['schemas']['CitationResponse'][];
+      /** @enum {string} */
+      mode: 'ANSWERED' | 'EVIDENCE_ONLY' | 'INSUFFICIENT_EVIDENCE';
+      reason?: string | null;
+      revision: string;
+      suggestedTests: string[];
+      uncertainties: string[];
+      warnings: string[];
+    };
+    CitationResponse: {
+      /** Format: int32 */
+      endLine: number;
+      evidenceId: string;
+      path: string;
+      /** Format: int32 */
+      startLine: number;
+      symbol?: string | null;
+    };
+    ClaimResponse: {
+      evidenceIds: string[];
+      text: string;
+    };
+    ConversationResponse: {
+      /** Format: uuid */
+      conversationId: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastMessageAt?: string | null;
+      /** Format: int32 */
+      messages: number;
+      title?: string | null;
+    };
     CreateProjectRequest: {
       name: string;
       sourceLocation: string;
@@ -363,6 +476,15 @@ export interface components {
       email: string;
       password: string;
     };
+    MessageResponse: {
+      answer?: components['schemas']['AnswerResponse'] | null;
+      content: string;
+      /** Format: date-time */
+      createdAt: string;
+      revision: string;
+      /** @enum {string} */
+      role: 'USER' | 'ASSISTANT';
+    };
     PageMetadata: {
       /** Format: int64 */
       number: number;
@@ -372,6 +494,14 @@ export interface components {
       totalElements: number;
       /** Format: int64 */
       totalPages: number;
+    };
+    PagedModelConversationResponse: {
+      content: components['schemas']['ConversationResponse'][];
+      page: components['schemas']['PageMetadata'];
+    };
+    PagedModelMessageResponse: {
+      content: components['schemas']['MessageResponse'][];
+      page: components['schemas']['PageMetadata'];
     };
     PagedModelProjectResponse: {
       content: components['schemas']['ProjectResponse'][];
@@ -649,6 +779,68 @@ export interface operations {
       };
       /** @description Not signed in (code: unauthenticated) */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (code: internal-error) */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  listMessages: {
+    parameters: {
+      query?: {
+        /** @description Zero-based page index */
+        page?: number;
+        size?: number;
+      };
+      header?: never;
+      path: {
+        conversationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedModelMessageResponse'];
+        };
+      };
+      /** @description Invalid request (code: validation-failed lists the fields in errors) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in (code: unauthenticated) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not found, or not yours (code: <resource>-not-found) */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -945,6 +1137,148 @@ export interface operations {
       };
       /** @description CSRF token missing or invalid (code: invalid-csrf-token) */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not found, or not yours (code: <resource>-not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (code: internal-error) */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  chat: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChatRequest'];
+      };
+    };
+    responses: {
+      /** @description Invalid request (code: validation-failed lists the fields in errors) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in (code: unauthenticated) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description CSRF token missing or invalid (code: invalid-csrf-token) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such project, conversation (code: conversation-not-found) or revision (code: revision-not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The revision isn't READY (code: revision-not-ready), the prefix matches several commits (code: revision-ambiguous), or it was indexed with another embedding model (code: revision-outdated) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (code: internal-error) */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description The chat model timed out or failed (code: model-unavailable; the problem also has revision and evidence, the evidence found), or the embedding model can't be reached (code: embedding-unavailable, embedding-model-not-found). Nothing is stored. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  listConversations: {
+    parameters: {
+      query?: {
+        /** @description Zero-based page index */
+        page?: number;
+        size?: number;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PagedModelConversationResponse'];
+        };
+      };
+      /** @description Invalid request (code: validation-failed lists the fields in errors) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in (code: unauthenticated) */
+      401: {
         headers: {
           [name: string]: unknown;
         };

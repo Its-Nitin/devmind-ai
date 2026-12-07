@@ -1,0 +1,319 @@
+package com.devmind.qa.internal.application;
+
+import com.devmind.ai.ChatModelPort;
+import com.devmind.ai.OutputSchemas;
+import com.devmind.ai.PromptRef;
+import com.devmind.ai.PromptRegistry;
+import com.devmind.ai.RenderedPrompt;
+import com.devmind.ai.StructuredRequest;
+import com.devmind.ai.StructuredResult;
+import com.devmind.identity.UserId;
+import com.devmind.indexing.IndexedRevision;
+import com.devmind.indexing.IndexingApi;
+import com.devmind.project.ProjectAccessPolicy;
+import com.devmind.project.ProjectId;
+import com.devmind.qa.CitedEvidence;
+import com.devmind.qa.QaOutcome;
+import com.devmind.qa.internal.domain.AbstentionGate;
+import com.devmind.qa.internal.domain.CitationValidator;
+import com.devmind.qa.internal.domain.ConversationNotFoundException;
+import com.devmind.qa.internal.domain.ModelUnavailableException;
+import com.devmind.qa.internal.domain.QaModelOutput;
+import com.devmind.qa.internal.persistence.ConversationQueries;
+import com.devmind.qa.internal.persistence.ConversationQueries.NewMessage;
+import com.devmind.retrieval.Evidence;
+import com.devmind.retrieval.RetrievalApi;
+import com.devmind.retrieval.RetrievalResult;
+import com.devmind.retrieval.RetrieverRun;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.SequencedMap;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Answers a question about one indexed revision with validated citations (architecture §6, M4 step 6). Retrieval and
+ * the model call run outside any transaction (SPRING-2); both messages are stored together in one short one at the end.
+ * A model timeout or failure stores nothing and becomes a 503 that still carries the evidence.
+ */
+@Service
+public class QaService {
+
+    static final String PURPOSE = "qa-answer";
+    static final PromptRef PROMPT = new PromptRef("qa-answer", 1);
+
+    /** The correlation ID's MDC key, set by the shared web filter for every request (OBS-1). */
+    static final String CORRELATION_MDC_KEY = "correlationId";
+
+    static final String MODEL_OUTPUT_INVALID_WARNING =
+            "The model's answer couldn't be validated, so it isn't shown. The evidence it saw is listed.";
+
+    /**
+     * Characters that must not reach a quoted attribute of an evidence tag: a path or symbol with one could add
+     * attributes to its own block (step 2's open point). Such evidence is left out of the prompt.
+     */
+    private static final Pattern UNSAFE_ATTRIBUTE = Pattern.compile("[\"<>\\p{Cntrl}]");
+
+    private static final int SHORT_SHA = 7;
+
+    private static final Logger log = LoggerFactory.getLogger(QaService.class);
+
+    private final ProjectAccessPolicy accessPolicy;
+    private final IndexingApi indexing;
+    private final RetrievalApi retrieval;
+    private final PromptRegistry prompts;
+    private final ChatModelPort chat;
+    private final ConversationQueries conversations;
+    private final TransactionTemplate transaction;
+    private final JsonMapper json;
+    private final Clock clock;
+    private final QaProperties properties;
+    private final String outputSchema;
+    private final Counter droppedCitations;
+
+    QaService(
+            ProjectAccessPolicy accessPolicy,
+            IndexingApi indexing,
+            RetrievalApi retrieval,
+            PromptRegistry prompts,
+            OutputSchemas schemas,
+            ChatModelPort chat,
+            ConversationQueries conversations,
+            PlatformTransactionManager transactionManager,
+            JsonMapper json,
+            Clock clock,
+            MeterRegistry meters,
+            QaProperties properties) {
+        this.accessPolicy = accessPolicy;
+        this.indexing = indexing;
+        this.retrieval = retrieval;
+        this.prompts = prompts;
+        this.chat = chat;
+        this.conversations = conversations;
+        this.transaction = new TransactionTemplate(transactionManager);
+        this.json = json;
+        this.clock = clock;
+        this.properties = properties;
+        this.outputSchema = schemas.of(QaModelOutput.class);
+        this.droppedCitations = Counter.builder("devmind.citations.dropped")
+                .description("Evidence IDs a model cited without having been given them (AI-5)")
+                .register(meters);
+    }
+
+    /**
+     * What a question produced.
+     *
+     * @param conversationId the conversation it was stored in, new or given
+     * @param revision the full commit SHA it was answered at (API-7)
+     */
+    public record ChatResult(UUID conversationId, String revision, QaAnswer answer) {}
+
+    /**
+     * Answers {@code question} at {@code revision} of a project {@code user} owns, and stores the question and the
+     * answer in a conversation.
+     *
+     * @param conversationId the conversation to continue; null starts a new one
+     * @throws com.devmind.shared.NotFoundException ({@code project-not-found}) if {@code user} doesn't own the project,
+     *     checked first (SEC-1, API-8); ({@code conversation-not-found}) if the conversation isn't the user's in this
+     *     project; ({@code revision-not-found}) if there's no such revision
+     * @throws com.devmind.shared.ConflictException if the revision isn't READY, is ambiguous, or is outdated
+     * @throws ModelUnavailableException if the model timed out or failed; nothing is stored
+     * @throws com.devmind.ai.EmbeddingUnavailableException if the embedding model can't tell which model it serves
+     */
+    public ChatResult ask(
+            UserId user, ProjectId project, String question, String revision, @Nullable UUID conversationId) {
+        long projectId = accessPolicy.requireOwner(user, project);
+        Long conversation = conversationId == null
+                ? null
+                : conversations
+                        .find(conversationId, projectId, user.value())
+                        .orElseThrow(ConversationNotFoundException::new);
+        IndexedRevision indexed = indexing.readyRevision(projectId, revision);
+
+        RetrievalResult retrieved =
+                retrieval.retrieve(projectId, indexed.commitSha(), question, retrieval.defaultConfig());
+        List<String> warnings = retrieverWarnings(retrieved);
+        List<Evidence> safe = quotable(retrieved.evidence());
+        SequencedMap<String, CitedEvidence> evidence = cited(safe, indexed.commitSha());
+        long retrievalMs = retrieved.diagnostics().totalMillis();
+
+        AbstentionGate.Decision gate =
+                AbstentionGate.decide(retrieved, properties.abstain().thresholds());
+        QaAnswer answer;
+        Long callId = null;
+        if (!gate.clears() || evidence.isEmpty()) {
+            log.debug("Abstained before the model: {}", gate.signals());
+            answer = QaAnswer.of(
+                    new QaOutcome.InsufficientEvidence(QaOutcome.NO_RELEVANT_EVIDENCE, List.copyOf(evidence.values())),
+                    warnings,
+                    new QaAnswer.Diagnostics(retrievalMs, null, 0, null));
+        } else {
+            StructuredResult<QaModelOutput> result = chat.generate(request(projectId, question, indexed, safe));
+            callId = result.callId();
+            answer = answer(result, evidence, indexed.commitSha(), warnings, retrievalMs);
+        }
+
+        UUID stored =
+                store(user, projectId, conversationId, conversation, indexed.revisionId(), question, answer, callId);
+        return new ChatResult(stored, indexed.commitSha(), answer);
+    }
+
+    private QaAnswer answer(
+            StructuredResult<QaModelOutput> result,
+            SequencedMap<String, CitedEvidence> evidence,
+            String commitSha,
+            List<String> warnings,
+            long retrievalMs) {
+        long modelMs = result.latency().toMillis();
+        return switch (result.outcome()) {
+            case OK, REPAIRED -> {
+                CitationValidator.Validated validated =
+                        CitationValidator.validate(Objects.requireNonNull(result.value()), evidence);
+                droppedCitations.increment(validated.droppedCitations());
+                yield QaAnswer.of(
+                        validated.outcome(),
+                        warnings,
+                        new QaAnswer.Diagnostics(retrievalMs, modelMs, validated.droppedCitations(), result.model()));
+            }
+            case INVALID_OUTPUT ->
+                QaAnswer.of(
+                        new QaOutcome.EvidenceOnly(
+                                QaOutcome.MODEL_OUTPUT_INVALID,
+                                List.copyOf(evidence.values()),
+                                List.of(MODEL_OUTPUT_INVALID_WARNING)),
+                        warnings,
+                        new QaAnswer.Diagnostics(retrievalMs, modelMs, 0, result.model()));
+            case TIMEOUT, ERROR -> throw new ModelUnavailableException(commitSha, List.copyOf(evidence.values()));
+        };
+    }
+
+    private StructuredRequest<QaModelOutput> request(
+            long projectId, String question, IndexedRevision revision, List<Evidence> evidence) {
+        RenderedPrompt prompt = prompts.render(
+                PROMPT,
+                Map.of(
+                        "shortSha", revision.commitSha().substring(0, SHORT_SHA),
+                        "question", question,
+                        "evidence", promptEvidence(evidence)));
+        QaProperties.Answer budget = properties.answer();
+        return new StructuredRequest<>(
+                PURPOSE,
+                prompt.ref(),
+                prompt.system(),
+                prompt.user(),
+                QaModelOutput.class,
+                outputSchema,
+                budget.maxOutputTokens(),
+                budget.temperature(),
+                budget.timeout(),
+                projectId,
+                correlationId());
+    }
+
+    /** Stores the question and the answer in one short transaction, creating the conversation if needed. */
+    private UUID store(
+            UserId user,
+            long projectId,
+            @Nullable UUID conversationId,
+            @Nullable Long conversation,
+            long revisionId,
+            String question,
+            QaAnswer answer,
+            @Nullable Long callId) {
+        Instant asked = clock.instant();
+        String answerJson = json.writeValueAsString(answer);
+        String answerText =
+                answer.answer() != null ? answer.answer() : answer.mode().name();
+        return Objects.requireNonNull(transaction.execute(status -> {
+            UUID publicId = conversationId == null ? UUID.randomUUID() : conversationId;
+            long id = conversation != null
+                    ? conversation
+                    : conversations.insertConversation(publicId, projectId, user.value(), asked);
+            conversations.insertMessage(id, new NewMessage("USER", question, revisionId, null, null, asked));
+            conversations.insertMessage(
+                    id, new NewMessage("ASSISTANT", answerText, revisionId, answerJson, callId, clock.instant()));
+            return publicId;
+        }));
+    }
+
+    /** The evidence whose path and symbol can be quoted in an evidence tag; the rest never reaches the model. */
+    static List<Evidence> quotable(List<Evidence> evidence) {
+        List<Evidence> safe = new ArrayList<>();
+        for (Evidence item : evidence) {
+            String symbol = item.symbol();
+            if (UNSAFE_ATTRIBUTE.matcher(item.path()).find()
+                    || (symbol != null && UNSAFE_ATTRIBUTE.matcher(symbol).find())) {
+                log.warn(
+                        "Left evidence {} out of the prompt: its path or symbol can't be quoted safely",
+                        item.evidenceId());
+            } else {
+                safe.add(item);
+            }
+        }
+        return safe;
+    }
+
+    /** What the model may cite, by evidence ID, in packed order (ADR-0008). */
+    private static SequencedMap<String, CitedEvidence> cited(List<Evidence> evidence, String commitSha) {
+        SequencedMap<String, CitedEvidence> cited = new LinkedHashMap<>();
+        for (Evidence item : evidence) {
+            cited.put(
+                    item.evidenceId(),
+                    new CitedEvidence(
+                            item.evidenceId(),
+                            item.path(),
+                            item.symbol(),
+                            item.startLine(),
+                            item.endLine(),
+                            commitSha));
+        }
+        return cited;
+    }
+
+    /** The {@code evidence} section of {@code qa-answer.v1}: an empty symbol leaves its attribute out. */
+    private static List<Map<String, Object>> promptEvidence(List<Evidence> evidence) {
+        return evidence.stream()
+                .map(item -> Map.<String, Object>of(
+                        "id", item.evidenceId(),
+                        "path", item.path(),
+                        "startLine", item.startLine(),
+                        "endLine", item.endLine(),
+                        "symbol", Objects.requireNonNullElse(item.symbol(), ""),
+                        "content", item.content()))
+                .toList();
+    }
+
+    /** A retriever that failed or timed out makes the evidence incomplete; say so (ERR-6). */
+    static List<String> retrieverWarnings(RetrievalResult retrieved) {
+        List<String> warnings = new ArrayList<>();
+        for (RetrieverRun run : retrieved.diagnostics().runs()) {
+            if (run.status() != RetrieverRun.Status.OK) {
+                warnings.add("The " + run.retriever().name().toLowerCase(Locale.ROOT) + " search "
+                        + (run.status() == RetrieverRun.Status.TIMED_OUT ? "timed out" : "failed")
+                        + ", so the evidence may be incomplete.");
+            }
+        }
+        return warnings;
+    }
+
+    private static String correlationId() {
+        String id = MDC.get(CORRELATION_MDC_KEY);
+        return id == null || id.isBlank() ? UUID.randomUUID().toString() : id;
+    }
+}

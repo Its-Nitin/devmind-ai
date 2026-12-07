@@ -109,7 +109,8 @@ final class StructuredChatModel {
         }
         T value = attempt.value();
         if (value != null) {
-            return new StructuredResult<>(value, Outcome.OK, List.of(), attempt.usage(), since(start), attempt.model());
+            return new StructuredResult<>(
+                    value, Outcome.OK, List.of(), attempt.usage(), since(start), attempt.model(), null);
         }
 
         String repairNote = prompts.renderFragment(
@@ -139,7 +140,7 @@ final class StructuredChatModel {
         T repairedValue = repaired.value();
         if (repairedValue != null) {
             return new StructuredResult<>(
-                    repairedValue, Outcome.REPAIRED, List.of(), usage, since(start), repaired.model());
+                    repairedValue, Outcome.REPAIRED, List.of(), usage, since(start), repaired.model(), null);
         }
         return StructuredResult.failed(
                 Outcome.INVALID_OUTPUT, repaired.errors(), usage, since(start), repaired.model());

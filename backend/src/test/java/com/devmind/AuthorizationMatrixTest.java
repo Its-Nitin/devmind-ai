@@ -28,6 +28,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
@@ -83,6 +84,12 @@ class AuthorizationMatrixTest {
      */
     record RevisionScopedCommand(String body) implements Access {}
 
+    /**
+     * Only the user whose conversation is in path variable {@code conversationVariable}, while they own its project;
+     * everyone else gets 404 (SEC-1: conversation lookups resolve to their project).
+     */
+    record ConversationOwnerScoped(String conversationVariable) implements Access {}
+
     record Endpoint(String method, String path) {
 
         @Override
@@ -127,6 +134,14 @@ class AuthorizationMatrixTest {
             entry(
                     new Endpoint("POST", "/api/projects/{projectId}/retrieve"),
                     new RevisionScopedCommand("{\"question\": \"Where are owners loaded?\", \"revision\": \"{sha}\"}")),
+            // qa
+            entry(
+                    new Endpoint("POST", "/api/projects/{projectId}/chat"),
+                    new RevisionScopedCommand("{\"question\": \"Where are owners loaded?\", \"revision\": \"{sha}\"}")),
+            entry(new Endpoint("GET", "/api/projects/{projectId}/conversations"), PROJECT_OWNER),
+            entry(
+                    new Endpoint("GET", "/api/conversations/{conversationId}/messages"),
+                    new ConversationOwnerScoped("conversationId")),
             // infrastructure: Spring Boot's error controller, and springdoc, which needs a session (M1 step 8)
             entry(new Endpoint("*", "/error"), AUTHENTICATED),
             entry(new Endpoint("GET", "/v3/api-docs"), AUTHENTICATED),
@@ -139,6 +154,7 @@ class AuthorizationMatrixTest {
     private final TestUsers users;
     private final JobApi jobs;
     private final ProjectAccessPolicy accessPolicy;
+    private final JdbcClient jdbc;
 
     @Autowired
     AuthorizationMatrixTest(
@@ -146,12 +162,14 @@ class AuthorizationMatrixTest {
             @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping handlerMapping,
             UserRegistrationService registration,
             JobApi jobs,
-            ProjectAccessPolicy accessPolicy) {
+            ProjectAccessPolicy accessPolicy,
+            JdbcClient jdbc) {
         this.mvc = mvc;
         this.handlerMapping = handlerMapping;
         this.users = new TestUsers(mvc, registration);
         this.jobs = jobs;
         this.accessPolicy = accessPolicy;
+        this.jdbc = jdbc;
     }
 
     @Test
@@ -244,6 +262,39 @@ class AuthorizationMatrixTest {
                             .hasStatus(HttpStatus.NOT_FOUND);
                     assertThat(signedIn(endpoint, path, owner))
                             .as("%s by the owner", endpoint)
+                            .hasStatus2xxSuccessful();
+                }));
+    }
+
+    @TestFactory
+    Stream<DynamicTest> conversationScopedEndpointsServeTheirUserAnd404EveryoneElse() {
+        return endpointsWith(ConversationOwnerScoped.class)
+                .map(endpoint -> DynamicTest.dynamicTest(endpoint.toString(), () -> {
+                    // Given: a conversation in the owner's project (asking needs an indexed revision, so insert it)
+                    ConversationOwnerScoped access =
+                            (ConversationOwnerScoped) Objects.requireNonNull(MATRIX.get(endpoint));
+                    SignedInUser owner = users.signIn();
+                    SignedInUser stranger = users.signIn();
+                    long projectId =
+                            accessPolicy.requireOwner(owner.id(), new ProjectId(UUID.fromString(createProject(owner))));
+                    UUID conversationId = UUID.randomUUID();
+                    jdbc.sql("""
+                                    INSERT INTO conversation (public_id, project_id, user_id, created_at)
+                                    VALUES (?, ?, ?, now())""")
+                            .params(conversationId, projectId, owner.id().value())
+                            .update();
+                    String path = endpoint.path()
+                            .replace("{" + access.conversationVariable() + "}", conversationId.toString());
+                    assertThat(path)
+                            .as("only the conversation variable is supported so far")
+                            .doesNotContain("{");
+
+                    // When / Then
+                    assertThat(signedIn(endpoint, path, stranger))
+                            .as("%s by another user", endpoint)
+                            .hasStatus(HttpStatus.NOT_FOUND);
+                    assertThat(signedIn(endpoint, path, owner))
+                            .as("%s by its user", endpoint)
                             .hasStatus2xxSuccessful();
                 }));
     }
