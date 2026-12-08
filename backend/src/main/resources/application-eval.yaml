@@ -4,9 +4,17 @@ server:
   port: 0 # a run starts the whole app; a random port can't clash with a backend that's already up
 
 devmind:
+  ai:
+    response-cache: # ResponseCacheProperties (ADR-0006): replays unchanged chat calls, so QA reruns cost nothing
+      mode: read-write # read-only: replay hits, don't store misses; off: always call the model
+      directory: ../evaluation/.cache/llm # git-ignored; holds model output, never commit it
   evaluation: # EvaluationProperties; override with --devmind.evaluation.<name>=<value>
     dataset: ../evaluation/datasets/qa-petclinic-rest.yaml # relative to backend/, Maven's working directory
-    mode: retrieval
+    mode: retrieval # or qa (M4), or qa-review-summary (reads review-file)
+    # review-file: for qa-review-summary, a filled-in <report>.review.yaml that a qa run wrote next to its report
+    pricing: # USD per 1M tokens, for the QA report's estimated cost; fill in from the provider's price page.
+      input-per-million: 0 # 0: the local model (ADR-0006) costs nothing per token
+      output-per-million: 0
     config-name: hybrid
     split: dev
     # project-id: the project the target is indexed in; no default, every run names it

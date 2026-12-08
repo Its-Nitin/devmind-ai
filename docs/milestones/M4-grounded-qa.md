@@ -22,7 +22,7 @@
 | 5 | Abstention gate + calibration | `feat/qa-abstention` | 1–2 h | ☑ |
 | 6 | `QaService`, conversations, chat endpoint | `feat/qa-chat-api` | 2–3 h | ☑ |
 | 7 | UI: chat, citation chips, evidence panel | `feat/fe-chat` | 3 h | ☐ |
-| 8 | QA evaluation: automatic + manual metrics, response cache | `feat/evaluation-qa` | 2–3 h | ☐ |
+| 8 | QA evaluation: automatic + manual metrics, response cache | `feat/evaluation-qa` | 2–3 h | ☑ |
 | 9 | Benchmark run + Experiment C | `eval/qa-baseline` | 2 h | ☐ |
 | 10 | Close out M4 | — | 30 min | ☐ |
 

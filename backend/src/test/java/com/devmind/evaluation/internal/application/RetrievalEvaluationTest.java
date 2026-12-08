@@ -76,11 +76,8 @@ class RetrievalEvaluationTest {
         this.jdbc = jdbc;
         this.json = json;
         this.evaluation = new RetrievalEvaluation(
-                new DatasetFile(),
-                users,
-                accessPolicy,
-                new RevisionPreparation(indexing, jobs),
-                indexing,
+                new RunPreparation(
+                        new DatasetFile(), users, accessPolicy, new RevisionPreparation(indexing, jobs), indexing),
                 retrieval,
                 new DevMindCheckout(),
                 new ReportFiles(json),
@@ -216,7 +213,9 @@ class RetrievalEvaluationTest {
                 temp.resolve("reports").toString(),
                 temp.toString(),
                 Duration.ofMinutes(1),
-                Duration.ofMillis(10));
+                Duration.ofMillis(10),
+                new EvaluationProperties.Pricing(0, 0),
+                null);
     }
 
     private Path dataset(String yaml) throws IOException {

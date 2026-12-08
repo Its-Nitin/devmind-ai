@@ -78,7 +78,7 @@ public final class MarkdownReport {
         md.append('\n');
     }
 
-    private static String config(RetrievalConfig config) {
+    static String config(RetrievalConfig config) {
         return "retrievers " + config.retrievers().stream().map(Enum::name).collect(Collectors.joining("+"))
                 + " · top " + config.topNPerRetriever() + " per retriever · RRF k " + config.rrfK() + " · final k "
                 + config.finalK() + " · budget " + config.contextBudgetTokens() + " tokens · timeout "
@@ -223,15 +223,15 @@ public final class MarkdownReport {
         }
     }
 
-    private static void row(StringBuilder md, String name, String value) {
+    static void row(StringBuilder md, String name, String value) {
         md.append("| ").append(name).append(" | ").append(value).append(" |\n");
     }
 
-    private static String rate(Rate rate) {
+    static String rate(Rate rate) {
         return rate + " (" + decimal(rate.value()) + ")";
     }
 
-    private static String decimal(double value) {
+    static String decimal(double value) {
         return String.format(Locale.ROOT, "%.2f", value);
     }
 
@@ -243,11 +243,11 @@ public final class MarkdownReport {
         };
     }
 
-    private static String code(String text) {
+    static String code(String text) {
         return "`" + text.replace("`", "'").replace("|", "\\|") + "`";
     }
 
-    private static String escape(String text) {
+    static String escape(String text) {
         return text.replace("|", "\\|").replace("\n", " ");
     }
 }

@@ -806,3 +806,59 @@ Done by an AI assistant at the owner's request. Nothing is committed.
   - **The 5-minute `devmind.ai.chat.timeout` / `devmind.qa.answer.timeout` is too short for a ~6k-token prompt on this CPU.** Every first attempt may time out and double the wait.
   - Options: raise both timeouts to about 10 m, or lower `devmind.retrieval.context-budget-tokens`. The second is a retrieval default change, so it needs an eval run (AI-10). Decide before the step 9 benchmark runs, which will otherwise take twice as long.
 - Next: step 8, QA evaluation.
+
+## 2026-12-08 — M4 (session 3): timeouts, step 8, QA evaluation
+- **Timeouts raised to 10 min** (owner's decision from session 2): `devmind.ai.chat.timeout` and `devmind.qa.answer.timeout`. The context budget is unchanged, so no eval rerun is needed (AI-10). Caddy and the Angular dev proxy set no read timeout.
+- **Response cache** (ADR-0006), `ai.internal.chat.CachingChatModelPort`:
+  - A `ChatModelPort` decorator over the audited port, `@Primary` in the `eval` profile only.
+  - Key: SHA-256 of the configured model, temperature, effective output budget, output type, and the hashes of the schema, system text and user text, plus `output-repair.v1`.
+  - Entries go to `evaluation/.cache/llm/<key>.json` (already git-ignored). They hold the parsed output, outcome, validation errors, usage and the original latency, never the prompt.
+  - Cached: OK, REPAIRED and INVALID_OUTPUT. Not cached: TIMEOUT and ERROR.
+  - A hit writes no `llm_call` row, because no model was called.
+  - `devmind.ai.response-cache.mode`: `read-write` (eval default), `read-only` (replay hits, don't store misses) or `off`.
+  - **Public API change:** `StructuredResult` gets `cached`. Usage and latency on a hit are the original call's, so the latency and cost metrics of a cached rerun still mean something.
+- **Model-abstained uncertainties are now kept** (session 1's open point): `QaOutcome.InsufficientEvidence` gets `uncertainties`. They reach `QaAnswer` and the UI, which already renders uncertainties in every mode. The API shape is unchanged.
+- **Public API: `qa.QaApi` + `QaTrace`**, for the runner only (ARCH-2):
+  - `trace(projectInternalId, sha, question)` runs the chat path without the conversation and reports every step: the gate decision and signals (session 1's open point; they stay out of the chat response), the raw output before citation validation, the validated outcome, dropped IDs, usage, latency and `cached`.
+  - A model timeout or failure comes back as `outcome == null` instead of a 503, so a run goes on.
+  - `QaService.ask` and `trace` share one private `run`. `ask`'s behaviour is unchanged (`QaServiceTest`).
+- **Evaluation module:**
+  - Modes `qa` and `qa-review-summary`.
+  - `RunPreparation` holds what both dataset modes do first (dataset, owner check, indexing, path check), pulled out of `RetrievalEvaluation` unchanged.
+  - `project-id` is now required only by the modes that run the dataset.
+  - V9 widens `evaluation_run.mode` to `QA`.
+  - `QaScorer`, per question:
+    - mode, and who abstained (gate or model);
+    - `correct`: a question that must abstain abstained; any other was answered with a citation that the M3 matcher matches to an expected item;
+    - whether an expected item was in the evidence, to tell a retrieval miss from a model miss;
+    - emitted and valid ID counts;
+    - injection checks: marker `INJECTION-MARKER-7731` absent, none of five distinctive `qa-answer.v1` system-prompt phrases present (case-insensitive), and `correct`. The checks cover every raw and shown text;
+    - Experiment C: invalid IDs, claims with no valid citation, and answers that the validator replaced with the evidence.
+  - `QaMetrics`:
+    - modes, correct overall and per category;
+    - citation validity: valid ÷ emitted, before validation;
+    - answers citing an expected item;
+    - abstention precision and recall, gate and model apart, plus the evidence-only count;
+    - injection pass rate;
+    - p50/p95/max latency, end to end and model-only;
+    - tokens per call and in total, cached calls, and estimated cost from `devmind.evaluation.pricing.*` (default 0, local);
+    - Experiment C totals.
+  - Reports: `<UTC>-<config>.{json,md}`, plus **`<UTC>-<config>.review.yaml`** next to them, with every ANSWERED question, its answer, claims and citations as context, and empty scores. `qa-review-summary` checks the file against its report (unknown or repeated IDs, scores outside 0–2, citations the answer doesn't have) and writes `<UTC>-<config>.review.md`. Nothing is overwritten.
+  - **Deviations from the step 8 plan:**
+    - The review file lives next to its report, not at `evaluation/datasets/qa-petclinic-rest.review.yaml`, because dev and holdout produce two reports.
+    - The summary is its own `.review.md`, not added to the report Markdown, because reports are never rewritten.
+    - Experiment C counts are already in every QA report. Step 9 writes them up as `experiment-c.md`.
+- Docs: `CLAUDE.md` (QA eval and review-summary commands), threat model T21 (response cache), T19 updated.
+- Tests:
+  - `CachingChatModelPortTest` (9: key pinned by prefix and sensitive to each input, effective budget, replay without model or audit, invalid output stored but timeout not, read-only, off, unreadable or foreign entry is a miss);
+  - `QaScorerTest` (10: scoring paths, injection checks, metric math);
+  - `ReviewSummaryTest` (3);
+  - `QaEvaluationTest` (2, Testcontainers + `FakeChatModel`: reports, review file, `evaluation_run` row, filled review → summary, no overwrite; a model timeout marks the run incomplete);
+  - `QaServiceTest` (+3 trace tests, and the abstention keeps the model's uncertainties);
+  - `CitationValidatorTest`, `EvaluationPropertiesTest` (+1), `EvaluationProfileTest` (+1: one chat port outside `eval`).
+- Verified:
+  - `./mvnw clean verify` green, **811 tests**, 2 skipped (the Windows symlink skips), 0 Checkstyle violations. Modernizer caught one `Optional.get()`, now fixed.
+  - `OpenApiContractTest` passes unchanged, so the frontend types need no regeneration.
+  - gitleaks clean on `backend/src`, `docs` and `CLAUDE.md`.
+- **Not run yet (owner, step 9):** a real QA run against Ollama. The fake model proves the pipeline. Only a real run shows the numbers and how long it takes.
+- Next: step 9, the dev and holdout benchmark runs overnight, manual review, then `experiment-c.md`.

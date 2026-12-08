@@ -2,6 +2,7 @@ package com.devmind.evaluation.internal.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.devmind.ai.ChatModelPort;
 import com.devmind.evaluation.internal.persistence.EvaluationRunQueries;
 import com.devmind.evaluation.internal.report.DatasetFile;
 import com.devmind.evaluation.internal.report.DevMindCheckout;
@@ -28,6 +29,9 @@ class EvaluationProfileTest {
         List<Class<?>> evalOnly = List.of(
                 EvaluationRunner.class,
                 RetrievalEvaluation.class,
+                QaEvaluation.class,
+                ReviewSummaryRun.class,
+                RunPreparation.class,
                 RevisionPreparation.class,
                 EvaluationProperties.class,
                 DatasetFile.class,
@@ -40,5 +44,11 @@ class EvaluationProfileTest {
                     .as(type.getSimpleName())
                     .isEmpty();
         }
+    }
+
+    @Test
+    void wiresNoResponseCacheOutsideTheEvalProfile() {
+        // ADR-0006: only the audited port, so every call outside eval reaches the model and writes llm_call
+        assertThat(context.getBeanNamesForType(ChatModelPort.class)).containsExactly("chatModelPort");
     }
 }
