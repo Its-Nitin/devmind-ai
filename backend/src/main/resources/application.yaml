@@ -37,7 +37,7 @@ devmind:
       context-window: 8192 # Ollama num_ctx: evidence budget plus output
       max-output-tokens: 2048 # cap on any call's budget
       connect-timeout: 5s
-      timeout: 5m # cap per attempt; a 7B model on CPU takes minutes per answer
+      timeout: 10m # cap per attempt; a 7B model on CPU took ~8 min for a ~6k-token prompt (M4 step 7)
       retry-backoff: 2s # one retry on connect error, timeout or 5xx, never on 4xx (ERR-3)
   job: # ADR-0009 worker and retry tuning (JobProperties)
     worker-enabled: true
@@ -68,7 +68,7 @@ devmind:
     answer: # the qa-answer call (AI-8); devmind.ai.chat caps budget and timeout
       max-output-tokens: 2048
       temperature: 0
-      timeout: 5m
+      timeout: 10m
   retrieval: # RetrievalProperties -> RetrievalConfig (ADR-0007, AI-10): every eval report records these; changing one
     # needs an eval run in the same commit
     retrievers: [LEXICAL, VECTOR, SYMBOL] # Experiment A toggles this
