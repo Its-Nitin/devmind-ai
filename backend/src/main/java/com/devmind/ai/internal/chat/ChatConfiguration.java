@@ -13,8 +13,11 @@ import org.hibernate.validator.HibernateValidator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 import org.springframework.transaction.PlatformTransactionManager;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Wires the {@link ChatModelPort}: the provider's {@link ChatModelClient}, the structured pipeline, and the audit
@@ -64,6 +67,23 @@ class ChatConfiguration {
             MeterRegistry meters,
             Clock clock) {
         return new AuditingChatModelPort(structuredChatModel, queries, transactionManager, meters, clock);
+    }
+
+    /** The evaluation response cache on top of the audited port, in the {@code eval} profile only (ADR-0006). */
+    @Configuration(proxyBeanMethods = false)
+    @Profile("eval")
+    static class EvaluationCache {
+
+        @Bean
+        @Primary
+        CachingChatModelPort cachingChatModelPort(
+                AuditingChatModelPort chatModelPort,
+                ChatProperties chat,
+                ResponseCacheProperties settings,
+                JsonMapper json,
+                Clock clock) {
+            return new CachingChatModelPort(chatModelPort, chat, settings, json, clock);
+        }
     }
 
     @Configuration(proxyBeanMethods = false)
