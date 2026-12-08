@@ -82,13 +82,16 @@ public sealed interface QaOutcome {
      *
      * @param reason {@link #NO_RELEVANT_EVIDENCE} (before any model call) or {@link #MODEL_ABSTAINED}
      * @param nearestEvidence the closest evidence found, best first; possibly empty
+     * @param uncertainties what the model said is missing; empty when no model was called
      */
-    record InsufficientEvidence(String reason, List<CitedEvidence> nearestEvidence) implements QaOutcome {
+    record InsufficientEvidence(String reason, List<CitedEvidence> nearestEvidence, List<String> uncertainties)
+            implements QaOutcome {
 
         /** @throws NullPointerException if a component is null */
         public InsufficientEvidence {
             Objects.requireNonNull(reason, "reason");
             nearestEvidence = List.copyOf(nearestEvidence);
+            uncertainties = List.copyOf(uncertainties);
         }
     }
 }

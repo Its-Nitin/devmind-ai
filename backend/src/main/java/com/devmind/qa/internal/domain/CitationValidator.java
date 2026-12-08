@@ -48,7 +48,7 @@ public final class CitationValidator {
      *
      * <ol>
      *   <li>The model abstained ({@code insufficientEvidence}): {@code InsufficientEvidence(MODEL_ABSTAINED)}, with all
-     *       the evidence as nearest.
+     *       the evidence as nearest and the model's uncertainties (what's missing).
      *   <li>Each claim keeps the IDs in {@code evidence}, without duplicates; a claim left with none becomes an
      *       {@code Unverified: } uncertainty. Unknown inline markers are removed from the answer text.
      *   <li>No claim kept an ID: {@code EvidenceOnly(NO_VALID_CITATIONS)}. Otherwise {@code Answered}.
@@ -60,7 +60,8 @@ public final class CitationValidator {
     public static Validated validate(QaModelOutput output, SequencedMap<String, CitedEvidence> evidence) {
         List<CitedEvidence> all = List.copyOf(evidence.values());
         if (output.insufficientEvidence()) {
-            return new Validated(new QaOutcome.InsufficientEvidence(QaOutcome.MODEL_ABSTAINED, all), 0);
+            return new Validated(
+                    new QaOutcome.InsufficientEvidence(QaOutcome.MODEL_ABSTAINED, all, output.uncertainties()), 0);
         }
 
         Set<String> cited = new LinkedHashSet<>();
@@ -98,6 +99,16 @@ public final class CitationValidator {
                 new QaOutcome.Answered(
                         answer.text(), claims, citations, uncertainties, output.suggestedTests(), dropped),
                 dropped);
+    }
+
+    /** The evidence IDs of the inline markers in {@code answer}, in text order, repeats included. */
+    public static List<String> markers(String answer) {
+        Matcher marker = MARKER.matcher(answer);
+        List<String> ids = new ArrayList<>();
+        while (marker.find()) {
+            ids.add(marker.group(1));
+        }
+        return List.copyOf(ids);
     }
 
     private record CleanAnswer(String text, int dropped) {}

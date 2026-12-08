@@ -3,9 +3,11 @@ package com.devmind.qa.internal.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.devmind.ai.StructuredResult;
 import com.devmind.identity.UserId;
 import com.devmind.qa.CitedEvidence;
 import com.devmind.qa.QaOutcome;
+import com.devmind.qa.QaTrace;
 import com.devmind.qa.ValidatedClaim;
 import com.devmind.qa.internal.application.QaAnswer.Mode;
 import com.devmind.qa.internal.application.QaService.ChatResult;
@@ -19,6 +21,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -151,6 +154,72 @@ class QaServiceTest {
         assertThat(result.answer().reason()).isEqualTo(QaOutcome.MODEL_ABSTAINED);
         assertThat(result.answer().evidence()).isNotEmpty();
         assertThat(result.answer().answer()).isNull();
+        assertThat(result.answer().uncertainties())
+                .as("what the model says is missing reaches the user")
+                .containsExactly("No caching code.");
+    }
+
+    @Test
+    void tracesAnAnswerWithTheRawOutputAndStoresNothing() {
+        // Given
+        model.replies(GROUNDED);
+        long conversationsBefore = conversationCount(fixture.projectId());
+
+        // When
+        QaTrace trace = qa.trace(fixture.projectId(), fixture.before().substring(0, 7), QUESTION);
+
+        // Then: the validated outcome, as the chat endpoint would show it
+        assertThat(trace.revision()).isEqualTo(fixture.before());
+        assertThat(trace.outcome()).isInstanceOf(QaOutcome.Answered.class);
+        assertThat(trace.droppedCitations()).isEqualTo(1);
+        assertThat(trace.evidence()).isNotEmpty();
+        assertThat(trace.gate().clears()).isTrue();
+        assertThat(trace.gate().evidenceItems()).isEqualTo(trace.evidence().size());
+
+        // And: the output before validation, unknown ID included (Experiment C)
+        QaTrace.ModelCall call = Objects.requireNonNull(trace.model());
+        assertThat(call.outcome()).isEqualTo(StructuredResult.Outcome.OK);
+        assertThat(call.cached()).isFalse();
+        assertThat(call.usage()).isEqualTo(FakeChatModel.DEFAULT_USAGE);
+        QaTrace.RawAnswer raw = Objects.requireNonNull(call.output());
+        assertThat(raw.answerMarkers()).containsExactly("E1");
+        assertThat(raw.claims())
+                .containsExactly(
+                        new QaTrace.RawClaim("findOwnerById returns repository.load(id).", List.of("E1", "E99")));
+        assertThat(raw.suggestedTests()).containsExactly("OwnerServiceTests");
+
+        // And: nothing stored
+        assertThat(conversationCount(fixture.projectId())).isEqualTo(conversationsBefore);
+    }
+
+    @Test
+    void tracesTheGateWithoutAModelCall() {
+        // When
+        QaTrace trace = qa.trace(fixture.projectId(), fixture.before(), UNRELATED);
+
+        // Then
+        assertThat(trace.model()).isNull();
+        assertThat(trace.gate().clears()).isFalse();
+        assertThat(trace.outcome())
+                .isInstanceOfSatisfying(
+                        QaOutcome.InsufficientEvidence.class,
+                        insufficient -> assertThat(insufficient.reason()).isEqualTo(QaOutcome.NO_RELEVANT_EVIDENCE));
+        assertThat(model.requests()).isEmpty();
+    }
+
+    @Test
+    void tracesAModelTimeoutInsteadOfThrowing() {
+        // Given
+        model.timesOut().timesOut();
+
+        // When
+        QaTrace trace = qa.trace(fixture.projectId(), fixture.before(), QUESTION);
+
+        // Then
+        assertThat(trace.outcome()).isNull();
+        assertThat(Objects.requireNonNull(trace.model()).outcome()).isEqualTo(StructuredResult.Outcome.TIMEOUT);
+        assertThat(trace.model().output()).isNull();
+        assertThat(trace.evidence()).isNotEmpty();
     }
 
     @Test

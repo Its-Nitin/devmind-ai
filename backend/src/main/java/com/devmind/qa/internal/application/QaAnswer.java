@@ -107,7 +107,7 @@ public record QaAnswer(
                         List.of(),
                         List.of(),
                         insufficient.nearestEvidence(),
-                        List.of(),
+                        insufficient.uncertainties(),
                         List.of(),
                         warnings,
                         diagnostics);

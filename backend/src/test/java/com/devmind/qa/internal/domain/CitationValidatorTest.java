@@ -192,7 +192,9 @@ class CitationValidatorTest {
         // Then
         assertThat(validated.droppedCitations()).isZero();
         assertThat(validated.outcome())
-                .isEqualTo(new InsufficientEvidence(QaOutcome.MODEL_ABSTAINED, List.of(E1, E2, E3)));
+                .as("what the model says is missing is kept")
+                .isEqualTo(new InsufficientEvidence(
+                        QaOutcome.MODEL_ABSTAINED, List.of(E1, E2, E3), List.of("No email code.")));
     }
 
     @Test
@@ -202,7 +204,8 @@ class CitationValidatorTest {
                 new QaModelOutput("No.", List.of(), List.of(), List.of(), true), new LinkedHashMap<>());
 
         // Then
-        assertThat(validated.outcome()).isEqualTo(new InsufficientEvidence(QaOutcome.MODEL_ABSTAINED, List.of()));
+        assertThat(validated.outcome())
+                .isEqualTo(new InsufficientEvidence(QaOutcome.MODEL_ABSTAINED, List.of(), List.of()));
     }
 
     private static QaModelOutput output(

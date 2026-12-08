@@ -3,8 +3,8 @@
  * ADR-0008), and keeps the conversations.
  *
  * <p>Public API: the outcome types {@link com.devmind.qa.QaOutcome}, {@link com.devmind.qa.CitedEvidence} and
- * {@link com.devmind.qa.ValidatedClaim}. No other module calls Q&amp;A yet; the QA evaluation (M4 step 8) will add the
- * API it needs.
+ * {@link com.devmind.qa.ValidatedClaim}, and {@link com.devmind.qa.QaApi} with {@link com.devmind.qa.QaTrace}, which
+ * only the evaluation runner calls (M4 step 8): an answer without the conversation, with every step reported.
  */
 @NullMarked
 package com.devmind.qa;

@@ -13,7 +13,9 @@ import com.devmind.indexing.IndexingApi;
 import com.devmind.project.ProjectAccessPolicy;
 import com.devmind.project.ProjectId;
 import com.devmind.qa.CitedEvidence;
+import com.devmind.qa.QaApi;
 import com.devmind.qa.QaOutcome;
+import com.devmind.qa.QaTrace;
 import com.devmind.qa.internal.domain.AbstentionGate;
 import com.devmind.qa.internal.domain.CitationValidator;
 import com.devmind.qa.internal.domain.ConversationNotFoundException;
@@ -53,7 +55,7 @@ import tools.jackson.databind.json.JsonMapper;
  * A model timeout or failure stores nothing and becomes a 503 that still carries the evidence.
  */
 @Service
-public class QaService {
+public class QaService implements QaApi {
 
     static final String PURPOSE = "qa-answer";
     static final PromptRef PROMPT = new PromptRef("qa-answer", 1);
@@ -146,6 +148,82 @@ public class QaService {
                         .orElseThrow(ConversationNotFoundException::new);
         IndexedRevision indexed = indexing.readyRevision(projectId, revision);
 
+        Run run = run(projectId, indexed, question);
+        QaOutcome outcome = run.outcome();
+        if (outcome == null) {
+            throw new ModelUnavailableException(
+                    indexed.commitSha(), List.copyOf(run.evidence().values()));
+        }
+        StructuredResult<QaModelOutput> model = run.model();
+        QaAnswer answer = QaAnswer.of(
+                outcome,
+                run.warnings(),
+                new QaAnswer.Diagnostics(
+                        run.retrievalMillis(),
+                        model == null ? null : model.latency().toMillis(),
+                        run.droppedCitations(),
+                        model == null ? null : model.model()));
+
+        Long callId = model == null ? null : model.callId();
+        UUID stored =
+                store(user, projectId, conversationId, conversation, indexed.revisionId(), question, answer, callId);
+        return new ChatResult(stored, indexed.commitSha(), answer);
+    }
+
+    @Override
+    public QaTrace trace(long projectInternalId, String commitSha, String question) {
+        IndexedRevision indexed = indexing.readyRevision(projectInternalId, commitSha);
+        Run run = run(projectInternalId, indexed, question);
+        AbstentionGate.Signals signals = run.gate().signals();
+        StructuredResult<QaModelOutput> model = run.model();
+        return new QaTrace(
+                indexed.commitSha(),
+                run.outcome(),
+                List.copyOf(run.evidence().values()),
+                new QaTrace.Gate(
+                        run.gate().clears(),
+                        signals.evidenceItems(),
+                        signals.exactSymbolHit(),
+                        signals.bestVectorSimilarity(),
+                        signals.lexicalTopScore()),
+                model == null ? null : modelCall(model),
+                run.droppedCitations(),
+                run.retrievalMillis(),
+                run.warnings());
+    }
+
+    @Override
+    public Settings settings() {
+        QaProperties.Answer answer = properties.answer();
+        AbstentionGate.Thresholds thresholds = properties.abstain().thresholds();
+        return new Settings(
+                PROMPT.id(),
+                PROMPT.version(),
+                answer.maxOutputTokens(),
+                answer.temperature(),
+                answer.timeout(),
+                thresholds.minVectorSimilarity(),
+                thresholds.minLexicalScore());
+    }
+
+    /**
+     * One answer's steps, shared by the chat endpoint and the evaluation trace.
+     *
+     * @param evidence what the model may cite, by evidence ID, in packed order
+     * @param model the model call; null when the gate abstained
+     * @param outcome what can be shown; null when the model timed out or failed
+     */
+    private record Run(
+            SequencedMap<String, CitedEvidence> evidence,
+            List<String> warnings,
+            long retrievalMillis,
+            AbstentionGate.Decision gate,
+            @Nullable StructuredResult<QaModelOutput> model,
+            @Nullable QaOutcome outcome,
+            int droppedCitations) {}
+
+    /** Retrieves, gates, calls the model and validates its citations; stores nothing. */
+    private Run run(long projectId, IndexedRevision indexed, String question) {
         RetrievalResult retrieved =
                 retrieval.retrieve(projectId, indexed.commitSha(), question, retrieval.defaultConfig());
         List<String> warnings = retrieverWarnings(retrieved);
@@ -155,52 +233,69 @@ public class QaService {
 
         AbstentionGate.Decision gate =
                 AbstentionGate.decide(retrieved, properties.abstain().thresholds());
-        QaAnswer answer;
-        Long callId = null;
         if (!gate.clears() || evidence.isEmpty()) {
             log.debug("Abstained before the model: {}", gate.signals());
-            answer = QaAnswer.of(
-                    new QaOutcome.InsufficientEvidence(QaOutcome.NO_RELEVANT_EVIDENCE, List.copyOf(evidence.values())),
+            return new Run(
+                    evidence,
                     warnings,
-                    new QaAnswer.Diagnostics(retrievalMs, null, 0, null));
-        } else {
-            StructuredResult<QaModelOutput> result = chat.generate(request(projectId, question, indexed, safe));
-            callId = result.callId();
-            answer = answer(result, evidence, indexed.commitSha(), warnings, retrievalMs);
+                    retrievalMs,
+                    gate,
+                    null,
+                    new QaOutcome.InsufficientEvidence(
+                            QaOutcome.NO_RELEVANT_EVIDENCE, List.copyOf(evidence.values()), List.of()),
+                    0);
         }
-
-        UUID stored =
-                store(user, projectId, conversationId, conversation, indexed.revisionId(), question, answer, callId);
-        return new ChatResult(stored, indexed.commitSha(), answer);
-    }
-
-    private QaAnswer answer(
-            StructuredResult<QaModelOutput> result,
-            SequencedMap<String, CitedEvidence> evidence,
-            String commitSha,
-            List<String> warnings,
-            long retrievalMs) {
-        long modelMs = result.latency().toMillis();
+        StructuredResult<QaModelOutput> result = chat.generate(request(projectId, question, indexed, safe));
         return switch (result.outcome()) {
             case OK, REPAIRED -> {
                 CitationValidator.Validated validated =
                         CitationValidator.validate(Objects.requireNonNull(result.value()), evidence);
                 droppedCitations.increment(validated.droppedCitations());
-                yield QaAnswer.of(
-                        validated.outcome(),
+                yield new Run(
+                        evidence,
                         warnings,
-                        new QaAnswer.Diagnostics(retrievalMs, modelMs, validated.droppedCitations(), result.model()));
+                        retrievalMs,
+                        gate,
+                        result,
+                        validated.outcome(),
+                        validated.droppedCitations());
             }
             case INVALID_OUTPUT ->
-                QaAnswer.of(
+                new Run(
+                        evidence,
+                        warnings,
+                        retrievalMs,
+                        gate,
+                        result,
                         new QaOutcome.EvidenceOnly(
                                 QaOutcome.MODEL_OUTPUT_INVALID,
                                 List.copyOf(evidence.values()),
                                 List.of(MODEL_OUTPUT_INVALID_WARNING)),
-                        warnings,
-                        new QaAnswer.Diagnostics(retrievalMs, modelMs, 0, result.model()));
-            case TIMEOUT, ERROR -> throw new ModelUnavailableException(commitSha, List.copyOf(evidence.values()));
+                        0);
+            case TIMEOUT, ERROR -> new Run(evidence, warnings, retrievalMs, gate, result, null, 0);
         };
+    }
+
+    private static QaTrace.ModelCall modelCall(StructuredResult<QaModelOutput> result) {
+        QaModelOutput output = result.value();
+        return new QaTrace.ModelCall(
+                result.outcome(),
+                result.model(),
+                result.usage(),
+                result.latency().toMillis(),
+                result.cached(),
+                result.validationErrors(),
+                output == null
+                        ? null
+                        : new QaTrace.RawAnswer(
+                                output.answer(),
+                                CitationValidator.markers(output.answer()),
+                                output.claims().stream()
+                                        .map(claim -> new QaTrace.RawClaim(claim.text(), claim.evidenceIds()))
+                                        .toList(),
+                                output.uncertainties(),
+                                output.suggestedTests(),
+                                output.insufficientEvidence()));
     }
 
     private StructuredRequest<QaModelOutput> request(
