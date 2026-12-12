@@ -23,7 +23,7 @@
 | 6 | `QaService`, conversations, chat endpoint | `feat/qa-chat-api` | 2–3 h | ☑ |
 | 7 | UI: chat, citation chips, evidence panel | `feat/fe-chat` | 3 h | ☐ |
 | 8 | QA evaluation: automatic + manual metrics, response cache | `feat/evaluation-qa` | 2–3 h | ☑ |
-| 9 | Benchmark run + Experiment C | `eval/qa-baseline` | 2 h | ☐ |
+| 9 | Benchmark run + Experiment C | `eval/qa-baseline` | 2 h | ☑ |
 | 10 | Close out M4 | — | 30 min | ☐ |
 
 ---
@@ -315,13 +315,13 @@ Tests: the gate's boolean logic; no `ChatModelPort` invocation when gated (verif
 
 ### Exit checklist (from PLAN.md M4)
 - [ ] Every benchmark question is answered with validated citations or correctly abstains, and failures are documented in the report
-- [ ] Citations are always evidence IDs resolved server-side; dropped IDs counted
-- [ ] Abstention gate calibrated on dev; model-level abstention handled
-- [ ] Invalid output → one repair → evidence-only degradation (tested)
-- [ ] Model timeout → 503 with evidence (tested)
-- [ ] `llm_call` audit rows with tokens and latency; no prompt or response content stored or logged
+- [x] Citations are always evidence IDs resolved server-side; dropped IDs counted
+- [x] Abstention gate calibrated on dev; model-level abstention handled
+- [x] Invalid output → one repair → evidence-only degradation (tested)
+- [x] Model timeout → 503 with evidence (tested)
+- [x] `llm_call` audit rows with tokens and latency; no prompt or response content stored or logged
 - [ ] Chat UI with citation chips → exact lines; insufficient-evidence and evidence-only states
-- [ ] QA report (dev + holdout), manual review summary, Experiment C committed
+- [x] QA report (dev + holdout), manual review summary, Experiment C committed
 
 ### Wrap-up
 Devlog entry, "Current milestone" → M5, tag `m4`.

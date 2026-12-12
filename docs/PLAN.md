@@ -136,14 +136,14 @@ M0 closed 2026-11-07 (tag `m0`). Results and deviations are in [devlog.md](devlo
 
 ### M4 — Grounded Q&A (15–20 h)
 - [ ] `ChatModel` port + adapters (Ollama, OpenAI-compatible). Provider, model and timeouts in config. `llm_call` audit rows store tokens, latency, model and prompt version, but not content by default.
-- [ ] Versioned prompt templates (`prompts/qa-answer.v1.st`). Evidence goes in delimited blocks with IDs, and untrusted-content instructions sit in the system prompt.
-- [ ] Structured output: a JSON schema → `QaModelOutput` record, Bean Validation, **one** repair retry. If that fails, degrade to an "evidence only" response.
-- [ ] Citation validator: unknown evidence ID → dropped and counted. Every surviving citation maps to `(path, startLine, endLine, revision)`.
-- [ ] Abstention gate before the LLM: if no evidence clears the fused-score threshold, return `INSUFFICIENT_EVIDENCE` without a model call.
-- [ ] `POST /api/projects/{id}/chat` (sync, with a timeout), and conversation persistence.
+- [x] Versioned prompt templates (`prompts/qa-answer.v1.st`). Evidence goes in delimited blocks with IDs, and untrusted-content instructions sit in the system prompt.
+- [x] Structured output: a JSON schema → `QaModelOutput` record, Bean Validation, **one** repair retry. If that fails, degrade to an "evidence only" response.
+- [x] Citation validator: unknown evidence ID → dropped and counted. Every surviving citation maps to `(path, startLine, endLine, revision)`.
+- [x] Abstention gate before the LLM: if no evidence clears the fused-score threshold, return `INSUFFICIENT_EVIDENCE` without a model call.
+- [x] `POST /api/projects/{id}/chat` (sync, with a timeout), and conversation persistence.
 - [ ] UI: chat panel, answer with inline `[E3]` chips → evidence panel → code viewer at those lines. Uncertainties list and an insufficient-evidence state.
 - [ ] Eval: answer correctness (rubric graded by you, scores stored in the dataset review file), citation validity rate, citation support rate (sampled, manual), abstention precision/recall, injection-resistance pass rate, latency p50/p95, tokens per question.
-- [ ] **Experiment C: validator on vs off** (how many invalid citations it caught).
+- [x] **Experiment C: validator on vs off** (how many invalid citations it caught).
 
 **Exit:** all benchmark questions answered or correctly abstained, and the answer report is committed.
 

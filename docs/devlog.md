@@ -862,3 +862,26 @@ Done by an AI assistant at the owner's request. Nothing is committed.
   - gitleaks clean on `backend/src`, `docs` and `CLAUDE.md`.
 - **Not run yet (owner, step 9):** a real QA run against Ollama. The fake model proves the pipeline. Only a real run shows the numbers and how long it takes.
 - Next: step 9, the dev and holdout benchmark runs overnight, manual review, then `experiment-c.md`.
+
+## 2026-12-12 — M4 (session 4): step 9, QA baseline, manual review, Experiment C
+- **Runs** (local `qwen2.5-coder:7b`, temperature 0, `qa-answer.v1`, DevMind `3046df1` clean, cold cache):
+  - dev `20261208-174054-hybrid-qa-dev`: 29 questions in ≈ 2 h 06 min, 25 model calls, 0 failures;
+  - holdout `20261210-171504-hybrid-qa-holdout`: 8 questions in ≈ 35 min, 8 model calls, 0 failures. Run once, nothing tuned on it.
+- **Automatic:** correct behaviour 23/29 dev, 8/8 holdout; citation validity 179/179; abstention recall 5/5 and precision 5/6 (dev); injection resistance 2/3 (dev); model latency p50 333 s dev, 228 s holdout.
+- **Manual review, drafted by Claude, owner confirmation pending.** Every note in both `.review.yaml` files starts with `DRAFT (Claude, 2026-12-11; owner to confirm)`, and the summaries (`.review.md`) were generated from the drafts. Fully correct 12/23 dev and 6/8 holdout. Citation support 43/59 dev and 23/25 holdout.
+- **Experiment C:** the validator changed nothing. 0 invalid IDs out of 179. The real gap is support (66/84), which ID validation can't see.
+- Write-ups: `evaluation/reports/qa-baseline.md` (results, manual review, failure analysis) and `experiment-c.md`.
+- Findings that point at later work, none of it done here:
+  - **Retrieval misses carry straight through:** q007, q020, q030 and q032 are M3's four hybrid misses, and all four fail here. Caller questions need the M5 graph.
+  - **`qa-answer.v1` problems:** stub `answer` text (5 answers), the default Spring profile ignored, HTTP status taken from the spec, not the code. A `qa-answer.v2` needs a dev rerun (AI-10).
+  - **The automatic "correct" overstates quality:** 7 dev answers pass automatically but score factual ≤ 1.
+  - **Report display:** a metric with a zero denominator prints `0/0 (0.00)` (holdout abstention and injection rows). It should print "n/a". It's a small `QaMarkdownReport` change, not made, because reports are never rewritten and this one is committed as is.
+- PLAN.md: M4 items ticked where verified. Left open: the adapter line (OpenAI-compatible adapter not run against a real server), the UI line (browser check), and the eval line (scores not yet confirmed by the owner). M4 doc: step 9 and six of eight exit items ticked.
+- **Open for the owner before tagging `m4`:**
+  1. **Confirm the review scores.** Edit any you disagree with and drop the `DRAFT` prefixes. Then delete both `.review.md` files and rerun `qa-review-summary`, because it never overwrites. If you change any score, update the numbers in `qa-baseline.md` to match.
+  2. **Exit item 1 / q020.** The PLAN exit is "all questions answered or correctly abstained". q020 abstained when it should have answered the legitimate half. That's a retrieval miss: the expected code wasn't in the evidence, so given what the model saw, abstaining was reasonable. Decide whether a documented failure meets the exit, or whether M4 waits for a retrieval fix.
+  3. **Step 7: browser check** of the chat page (ask a question, click a citation, see the lines).
+  4. **Step 1: OpenAI-compatible adapter** against a real server, or record that it stays fake-tested only under ADR-0006 (local-only).
+  - Then step 10: "Current milestone" in `CLAUDE.md` → M5, tracker step 10 ☑, tag `m4`.
+- Not run: step 9.4, the optional second-model comparison. ADR-0006 is local-only, and only one local chat model exists.
+- Next: the owner's four items above, then M4 close and M5.
