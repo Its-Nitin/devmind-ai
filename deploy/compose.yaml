@@ -6,7 +6,7 @@ name: devmind
 
 services:
   db:
-    image: pgvector/pgvector:0.8.7-pg17 # TEST-4: the same tag as the Testcontainers base
+    image: pgvector/pgvector:1.0.0-pg17 # TEST-4: the same tag as the Testcontainers base
     environment:
       POSTGRES_DB: devmind
       POSTGRES_USER: devmind
