@@ -4,7 +4,7 @@
 # it alone: docker build --build-context deploy=deploy frontend
 
 # --- Build. Node matches .nvmrc's major version.
-FROM node:26.13.1-alpine AS build
+FROM node:26.15.0-alpine AS build
 WORKDIR /workspace
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
