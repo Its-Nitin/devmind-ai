@@ -4,10 +4,17 @@
 |---|---|
 | Milestone | M5 (see [PLAN.md §5](../PLAN.md#5-milestones)) |
 | Budget | 22–30 hours, the largest milestone. Watch the cut lines. |
-| Prerequisite | `m4` tagged; the mutation trial from M0 step 3.4 confirmed that tests fail on seeded changes |
+| Prerequisite | `m4` tagged ✔ (2026-12-15); the mutation trial from M0 step 3.4 confirmed that tests fail on seeded changes ✔ (devlog, M0) |
 | Goal | From a base…head diff, deterministically compute changed symbols, impacted symbols and tests to run. Add LLM-explained risks that are clearly labelled `VERIFIED` vs `INFERRED`. Measure test-recommendation recall against tests that actually fail. |
 | Key decisions applied | [ADR-0004](../adr/0004-java-parsing-javaparser.md) provenance · [ADR-0011](../adr/0011-evaluation-as-code.md) mutation ground truth · [architecture §9](../architecture.md#9-pipeline-c--change-impact) |
 | Cut first if behind | the step 11 graph visualization → a plain list of paths ([PLAN §6](../PLAN.md#6-cut-lines-if-behind-schedule-cut-in-this-order)) |
+
+**Revised 2026-12-15, before step 1** (this plan dates from M0). Owner decisions:
+1. **The diff comes from the indexed blobs, not from a git repo** (step 5). DevMind keeps no repository after indexing, so base and head are compared through `revision_file` and the stored LF-normalized contents. [Architecture §9](../architecture.md#9-pipeline-c--change-impact) is amended to match.
+2. **An analysis requires both revisions READY** (steps 5 and 9). `POST /analyses` answers 409 otherwise. The job doesn't index or wait for indexing.
+3. **`qa-answer.v2` adds only the `via` labels** (step 4), so Experiment B measures one change. The prompt problems found in the M4 baseline (`qa-baseline.md`) wait for a later prompt version, outside M5.
+
+Corrections from the code as built: migrations are `V10`/`V11` (`V9` is `evaluation_run_qa_mode`); the type solver uses the JDK only, as ADR-0004 says; the eval flag is `--devmind.evaluation.mode=impact`; there's no `RevisionSnapshotView` type. Also see the PetClinic-specific pitfalls at the end: MockMvc tests, abstract test bases and generated `*Api` interfaces.
 
 ---
 
@@ -32,7 +39,8 @@
 
 ## Step 1 — Edges with SymbolSolver (4–5 h) · `indexing`
 
-### 1.1 Schema · `V9__symbol_edge.sql`
+### 1.1 Schema · `V10__symbol_edge.sql`
+Edges are per revision, while symbols are per blob (ADR-0003). The same `code_symbol` row can be the source of different edges in different revisions, so every edge read filters on `revision_id` (DB-7).
 ```sql
 CREATE TABLE symbol_edge (
   id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -55,13 +63,16 @@ CREATE INDEX symbol_edge_target_fk_idx ON symbol_edge (target_symbol_id);
 ```java
 public interface EdgeResolver {                                   // indexing SPI
   String version();                                               // "edges-1"; joins index_config_hash
-  EdgeResolution resolve(RevisionSnapshotView snapshot);          // whole-revision input (ADR-0003)
+  EdgeResolution resolve(RevisionSources sources);                // whole-revision input (ADR-0003)
 }
 ```
+`RevisionSources` is new in this step: the revision's Java files as (path, blob content) plus its `symbol_key → symbol_id` map. It's built from the indexing tables after the symbol phase.
+
+**`version()` joins `index_config_hash`.** Every revision indexed before M5 gets a new revision row on its next index. Blobs, symbols, chunks and embeddings are reused, so it costs only the edge phase. Record the old and new hash for PetClinic `5180cc9` in the devlog. Retrieval doesn't read edges until step 4, so a dev retrieval run on the new row should give the M3 numbers exactly. Run one to prove it.
 
 ### 1.3 `JavaSymbolSolverEdgeResolver`
 1. **Type solver** per revision:
-   - `CombinedTypeSolver(new ReflectionTypeSolver(false), new JavaParserTypeSolver(<temp dir of source roots>))`;
+   - `CombinedTypeSolver(new ReflectionTypeSolver(true), new JavaParserTypeSolver(<temp dir of source roots>))`. Use `true`, JDK only, as ADR-0004 says. `false` would resolve Spring and other types against **DevMind's own classpath**, so the edges would depend on DevMind's dependency versions;
    - plus a `JarTypeSolver` per JAR when `devmind.indexing.dependency-jars-dir` is configured (optional; record whether it was used in stats).
 2. **Source roots:** materialize the revision's Java blobs into a per-job temp dir laid out by path (it's read-only input, deleted after). Detect source roots as the directories above the package path (`…/src/main/java`, `…/src/test/java`).
 3. Re-parse each Java blob with the symbol-solver-configured parser, **only for edge resolution**. Declarations stay those from M2.
@@ -165,7 +176,8 @@ Tests:
    - Map neighbor symbols → their member chunks.
    - Mark each one `via = "CALLS(E2)"` or `"CALLED_BY(E2)"`.
    - Insert them **after their seed** in packing order, within the token budget.
-2. Show the `via` label in the prompt evidence attributes (`via="CALLED_BY E2"`), so the model sees how the pieces relate. This makes a new prompt version, **`qa-answer.v2`** (AI-1). Keep v1.
+2. Show the `via` label in the prompt evidence attributes (`via="CALLED_BY E2"`), so the model sees how the pieces relate. This makes a new prompt version, **`qa-answer.v2`** (AI-1). Keep v1. **v2 is v1 plus the `via` attribute and one system-prompt sentence explaining it, nothing else** (owner decision, 2026-12-15).
+   - The `hybrid` side of the experiment replays from the M4 response cache, as long as the retrieved evidence is unchanged. Only `hybrid-graph` needs new model calls, about 2 h on CPU for the dev split.
 3. **Experiment B** on the dev split, focused on the `cross_file_trace` and `dependency_callers` categories (and also reported overall):
    - `hybrid` (expansion off, `qa-answer.v1`) vs `hybrid-graph` (expansion on, `qa-answer.v2`);
    - retrieval metrics (Full-recall@10 matters most here) **and** QA metrics (manual review of the changed answers only).
@@ -176,14 +188,13 @@ Tests:
 
 ## Step 5 — Diff → changed symbols (3 h) · `impact` module
 
-1. **Revisions:** an analysis needs both base and head READY. `ImpactApi.startAnalysis` triggers missing indexing (blob reuse makes head indexing cheap) and waits for it in the job, not in the HTTP request.
-2. **Remote sources:** both commits must be present. When the analysis is a remote `GIT_PUBLIC` project indexed shallowly, fetch the base SHA explicitly (`git fetch --depth=N origin <sha>` equivalent in JGit), or deepen until it's reachable, within the clone limits.
-3. **Diff** (`GitDiffService`, behind a port in `impact`, adapter in `impact.internal`, using JGit):
-   - `DiffFormatter` with `setRepository(repo)`, `setContext(0)`, `setDiffComparator(RawTextComparator.DEFAULT)`, `setDetectRenames(true)`;
-   - `scan(baseTree, headTree)` → `DiffEntry` list → `toFileHeader(entry).toEditList()`;
-   - each `Edit` has 0-based, end-exclusive `beginA/endA` (base) and `beginB/endB` (head). Convert to 1-based inclusive ranges.
-   - Only paths that pass the ingestion filters count. Excluded paths are reported as "changed but not analyzed".
-   - **Normalization caveat:** blobs are LF-normalized and redacted, but Git diffs raw bytes. CRLF-only changes appear in Git but not in the blobs. Detect "diff hunk but identical blob hash" and report it as a whitespace or line-ending change, not as a symbol change.
+1. **Revisions:** an analysis needs both base and head READY, in the same project. `ImpactApi.startAnalysis` refuses otherwise (409 `revision-not-ready`, or 404 for a ref the project doesn't have). It never starts indexing (owner decision, 2026-12-15).
+2. **Diff from the indexed blobs** (`BlobDiff`, in `impact.internal`, owner decision 2026-12-15). There's no git repository at analysis time.
+   - **Changed paths:** join base and head `revision_file` on `path`. Same `file_blob_id` → unchanged. Base only → `DELETED`. Head only → `ADDED`. Different blob → `MODIFIED`.
+   - **Renames:** a deleted path and an added path with the **same blob** are a rename with no content change, which yields no symbol change. A rename with edits shows up as delete + add. Symbols still match by `symbol_key` (row 6), because the key doesn't contain the path.
+   - **Line edits** for `MODIFIED` paths: JGit `HistogramDiff` over `RawText` of the two stored contents → `EditList`. Each `Edit` has 0-based, end-exclusive `beginA/endA` (base) and `beginB/endB` (head). Convert to 1-based inclusive ranges.
+   - The contents are the stored LF-normalized, redacted blobs, so line numbers match symbol ranges exactly, and CRLF-only changes produce nothing. Two files differing only in line endings have the same blob.
+   - **Not visible:** paths excluded at ingestion (filters, size, binary) exist in neither revision's `revision_file`. Report the two revisions' exclusion counts from their stats as an unknown ("N files excluded from indexing were not compared"), never as "no change".
 4. **`ChangedSymbolDetector`** (pure logic, unit-tested on hand-built inputs):
 
    | Case | Rule | `change_type` |
@@ -200,10 +211,10 @@ Tests:
    - method removed → `DELETED`;
    - parameter type changed → `SIGNATURE_CHANGED`;
    - file renamed without changes → nothing;
-   - CRLF-only change → whitespace notice;
-   - change in an excluded path → "not analyzed".
+   - file renamed and edited → symbols matched by `symbol_key`, only the edited member `MODIFIED`;
+   - base or head not READY → refused before any diff.
 
-**Done when:** every row has a test using two fixture commits built with JGit.
+**Done when:** every row has a test. The `ChangedSymbolDetector` rows use hand-built inputs; `BlobDiff` uses two fixture revisions indexed through the normal pipeline.
 
 ## Step 6 — Impact traversal + test recommendation (2–3 h)
 
@@ -232,7 +243,7 @@ Tests:
 | No reachable test | a changed method with no recommended test | `TEST_GAP` · MEDIUM |
 | Security-sensitive change | changed member, or its type, carries `@PreAuthorize`, `@Secured`, `@RolesAllowed`, or lives in a class annotated `@Configuration` that defines a `SecurityFilterChain` bean | `SECURITY` · HIGH |
 | Transaction boundary change | changed member annotated `@Transactional`, or annotation added or removed | `DATA_INTEGRITY` · MEDIUM |
-| HTTP contract change | changed member annotated with `@RequestMapping`/`@GetMapping`/… or a request/response DTO type used by one | `API_CONTRACT` · MEDIUM |
+| HTTP contract change | changed member annotated with `@RequestMapping`/`@GetMapping`/… or a request/response DTO type used by one | `API_CONTRACT` · MEDIUM. **Never fires on PetClinic's controllers:** their mappings live in the generated `*Api` interfaces, which aren't indexed (devlog, M2 step 10). Report that as an unknown; don't add a PetClinic special case. |
 | Wide blast radius | impacted symbol count ≥ 50, or traversal truncated | `BLAST_RADIUS` · MEDIUM |
 
 Each finding has `basis = VERIFIED`, `confidence = HIGH`, evidence = the relevant symbols (path + lines), and a `rationale` generated **from a template** with the facts filled in. No LLM is involved.
@@ -265,14 +276,14 @@ Each finding has `basis = VERIFIED`, `confidence = HIGH`, evidence = the relevan
 
 ## Step 9 — Analysis schema, job, endpoints (2 h)
 
-**`V10__analysis.sql`:**
+**`V11__analysis.sql`:**
 ```sql
 CREATE TABLE analysis_run (
   id                bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   public_id         uuid   NOT NULL UNIQUE,
   project_id        bigint NOT NULL REFERENCES project(id) ON DELETE CASCADE,
-  base_revision_id  bigint REFERENCES repository_revision(id) ON DELETE CASCADE,
-  head_revision_id  bigint REFERENCES repository_revision(id) ON DELETE CASCADE,
+  base_revision_id  bigint NOT NULL REFERENCES repository_revision(id) ON DELETE CASCADE,  -- READY at submit (decision 2)
+  head_revision_id  bigint NOT NULL REFERENCES repository_revision(id) ON DELETE CASCADE,
   base_ref          text   NOT NULL,
   head_ref          text   NOT NULL,
   status            text   NOT NULL CHECK (status IN ('QUEUED','RUNNING','SUCCEEDED','FAILED')),
@@ -326,19 +337,20 @@ CREATE INDEX risk_finding_run_idx ON risk_finding (analysis_run_id);
 (Recommended tests at report level go in `summary.recommendedTests`. The per-finding `recommended_tests` holds checks tied to that finding.)
 
 **`AnalysisJobHandler`** (job type `ANALYSIS`). Each phase is recorded in progress and heartbeated:
-1. ensure revisions;
-2. diff;
-3. changed symbols;
-4. traversal;
-5. tests;
-6. verified findings;
-7. inferred findings;
-8. persist and finish.
+1. diff;
+2. changed symbols;
+3. traversal;
+4. tests;
+5. verified findings;
+6. inferred findings;
+7. persist and finish.
 
-Idempotency key = `baseSha + headSha + configHash`.
+The revisions were checked READY at submit. If one is deleted before the job runs, the job fails with a clear reason.
+
+Idempotency key = `baseRevisionId + headRevisionId + configHash`. Revision IDs already include the index config.
 
 **Endpoints** (owner-scoped, added to the authz matrix):
-- `POST /api/projects/{projectId}/analyses {baseRef, headRef}` → 202 `{analysisId, jobId}`;
+- `POST /api/projects/{projectId}/analyses {baseRef, headRef}` → 202 `{analysisId, jobId}`, or 409 `revision-not-ready` (problem detail, API-4) when either revision isn't READY;
 - `GET /api/analyses/{analysisId}` → status, summary, changed symbols, recommended tests, unknowns;
 - `GET /api/analyses/{analysisId}/findings?basis=&severity=` → findings;
 - `GET /api/analyses/{analysisId}/graph` → nodes and edges for the UI (capped at 150 nodes, with a `truncated` flag).
@@ -396,7 +408,7 @@ Idempotency key = `baseSha + headSha + configHash`.
    - on a scratch clone of the target, apply the patch and commit it to a throwaway local branch;
    - index that commit, and use it as head.
 
-   Do this automatically in `--eval.mode=impact`, using a per-case temp clone of the local target.
+   Do this automatically in `--devmind.evaluation.mode=impact`, using a per-case temp clone of the local target. Index the head commit and wait for READY in the runner, as the QA mode already does, before starting the analysis (decision 2).
 4. **Sanity checks:** every patch applies cleanly; every behaviour-changing patch has ≥ 1 failing test unless intended otherwise; record those exceptions in `notes`.
 
 **Done when:** patches, `.failing.txt` files and the dataset are committed.
@@ -421,13 +433,14 @@ Idempotency key = `baseSha + headSha + configHash`.
 
 ## Step 12 — Impact evaluation + close out (1–2 h)
 
-1. **`--eval.mode=impact`**, per case:
+1. **`--devmind.evaluation.mode=impact`**, per case:
    - create the head revision;
    - run the analysis;
    - compare with the ground truth.
 2. **Metrics:**
    - **Changed-symbol precision/recall** vs `expectedChangedSymbols`.
    - **Test recall** = |recommended ∩ failing| ÷ |failing|, primary, at **method** level. Class-level recommendations count as covering every method of that class. Report class-level recall separately too.
+   - **Matching inherited tests:** Surefire names a failing test by its **concrete** class (`ClinicServiceJpaTests#shouldFindOwnersByLastName`), but the method is declared in the abstract base (`AbstractClinicServiceTests`). A recommendation of `Abstract…#m` covers `Sub#m` for every in-repo subclass, found through `EXTENDS` edges. Define this in the matcher before the first run, and unit-test it.
    - **Test precision** = |recommended ∩ failing| ÷ |recommended|. Report it with the **lower-bound caveat** ([ADR-0011](../adr/0011-evaluation-as-code.md)).
    - **Recall by confidence bucket:** HIGH, MEDIUM, LOW.
    - **TEST_GAP correctness** on the "no tests" cases.
@@ -453,3 +466,6 @@ Devlog entry (resolution rate, test recall, surprises), "Current milestone" → 
 - **Lombok-free but MapStruct:** generated mapper implementations are absent. Calls into mapper interfaces stop at the interface. Say so in the limitations.
 - **Overfitting test recommendation to the patches:** design the rules first, then run the eval. Don't add a special case per failing patch.
 - **Severity inflation:** keep the INFERRED severity cap. Reviewers trust a tool that undersells.
+- **MockMvc controller tests have no call edges** (checked at `5180cc9`, 2026-12-15). The 8 `*RestControllerV1Tests` and `V2RestControllersTests` reach controllers over HTTP (`mockMvc.perform(...)`), and they mock `ClinicService` with `@MockitoBean`. Reachability can't find them, and only the naming convention (`OwnerRestControllerV1` → `OwnerRestControllerV1Tests`) recommends them. A mutation in a service doesn't fail them, because the service is mocked. Expect controller-patch recall to come from naming alone, and report it per patch type. Linking tests to endpoints is M8's `HTTP_CALLS`, not M5.
+- **Abstract test bases:** `AbstractClinicServiceTests` and `AbstractUserServiceTests` hold the test methods, and four profile subclasses each run them. Reachability finds the abstract methods; the eval matcher must expand them to the subclasses (step 12).
+- **Service tests call the interface:** `clinicService.findOwnerById(...)` targets `ClinicService`, so reaching `ClinicServiceImpl` depends on the step 2 override hop. Each repository interface has two in-repo implementations (`Jdbc…RepositoryImpl`, `Jpa…RepositoryImpl`), so those hops are `HEURISTIC`. The third, `SpringData…Repository`, is an interface that Spring Data implements at runtime, so there's no code behind it to traverse. That's an unknown, not a gap in the graph.

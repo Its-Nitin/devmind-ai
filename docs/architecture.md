@@ -297,8 +297,8 @@ The server maps IDs → `CitedEvidence(path, symbol, startLine, endLine, revisio
 
 ## 9. Pipeline C — Change impact
 
-1. Both revisions must be `READY`. If they aren't, the job indexes them first, which is cheap thanks to blob reuse.
-2. JGit diff base…head (0 context lines, rename detection) → hunks per path.
+1. Both revisions must be `READY` when the analysis is submitted; otherwise the request gets 409. The analysis never starts indexing. *(Amended 2026-12-15, owner decision; it was "the job indexes them first".)*
+2. Diff from the **indexed blobs**, not a git repository: base and head `revision_file` joined on path (same blob → unchanged; same blob under a new path → rename), then a JGit `HistogramDiff` over the stored LF-normalized contents of changed files → 1-based hunks per path. Files excluded at ingestion can't be compared and are reported as an unknown. *(Amended 2026-12-15, owner decision; it was "JGit diff base…head": DevMind keeps no repository after indexing.)*
 3. Changed symbols = head symbols whose range intersects added/modified lines, plus base symbols whose `symbol_key` is missing in head (`DELETED`). A signature change is detected when a `symbol_key` changes while the name and parent stay the same.
 4. Impact traversal (recursive CTE in the **head** revision, deleted symbols traversed in **base**): reverse `CALLS`/`REFERENCES`/`OVERRIDES` plus interface→impl hops, `depth ≤ 3`, `fan-out ≤ 50` per node, `CYCLE` detection, `≤ 500` nodes total. Hitting a limit is recorded as an **unknown**.
 5. Tests: impacted symbols with `is_test`, plus naming-convention matches → `RecommendedTest(symbol, reason, path)`.

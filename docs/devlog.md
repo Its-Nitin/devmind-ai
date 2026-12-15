@@ -905,3 +905,19 @@ Done by an AI assistant at the owner's request. Nothing is committed.
   - `0/0 (0.00)` → "n/a" in `QaMarkdownReport`.
 - No code changed, so no `./mvnw verify` rerun. The last green run is step 8's (811 tests).
 - Next: the owner commits and tags `m4`, then the M5 step-by-step plan.
+
+## 2026-12-15 — M5 (pre-step 1): plan review
+`m4` tagged by the owner. `docs/milestones/M5-change-impact.md` was written in M0, so it was checked against the code as built before step 1.
+- **Owner decisions:**
+  1. **The diff comes from the indexed blobs**, not a git repository. `revision_file` joined on path, then JGit `HistogramDiff` over the stored contents. This removes the base-SHA fetch for shallow `GIT_PUBLIC` clones and the CRLF/redaction reconciliation. Cost: files excluded at ingestion can't be compared (reported as an unknown), and only identical-content renames are detected. Architecture §9 items 1–2 amended.
+  2. **An analysis requires both revisions READY** (409 otherwise). No job-waits-for-job in the ADR-0009 queue. The impact eval runner indexes first.
+  3. **`qa-answer.v2` = v1 + `via` labels only**, so Experiment B measures one change. The M4 prompt problems wait for a later version.
+- **Corrections:**
+  - migrations `V10__symbol_edge`, `V11__analysis` (`V9` went to `evaluation_run_qa_mode` in M4), so M7's `tool_call` becomes `V12`;
+  - `ReflectionTypeSolver(true)`, JDK only, as ADR-0004 says (the plan had `false`, which resolves against DevMind's own classpath);
+  - eval flag `--devmind.evaluation.mode=impact`;
+  - `RevisionSnapshotView` doesn't exist, so `EdgeResolver` takes a new `RevisionSources`.
+- **Added to the plan:**
+  - the edge resolver version joins `index_config_hash`, so existing revisions re-index once (blobs, chunks and embeddings reused), plus a dev retrieval run to show the M3 numbers are unchanged;
+  - PetClinic pitfalls checked at `5180cc9`: the MockMvc controller tests (8 classes) have no call edges and mock `ClinicService`; test methods live in `AbstractClinicServiceTests`/`AbstractUserServiceTests` and run in four profile subclasses, so the eval matcher expands them through `EXTENDS`; each repository interface has two in-repo implementations plus a Spring Data interface with no code; the HTTP-contract VERIFIED rule can't fire on controllers whose mappings are in the generated `*Api` interfaces.
+- Next: step 1, edge schema and `EdgeResolver`.
