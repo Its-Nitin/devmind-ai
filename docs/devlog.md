@@ -868,7 +868,7 @@ Done by an AI assistant at the owner's request. Nothing is committed.
   - dev `20261208-174054-hybrid-qa-dev`: 29 questions in ≈ 2 h 06 min, 25 model calls, 0 failures;
   - holdout `20261210-171504-hybrid-qa-holdout`: 8 questions in ≈ 35 min, 8 model calls, 0 failures. Run once, nothing tuned on it.
 - **Automatic:** correct behaviour 23/29 dev, 8/8 holdout; citation validity 179/179; abstention recall 5/5 and precision 5/6 (dev); injection resistance 2/3 (dev); model latency p50 333 s dev, 228 s holdout.
-- **Manual review, drafted by Claude, owner confirmation pending.** Every note in both `.review.yaml` files starts with `DRAFT (Claude, 2026-12-11; owner to confirm)`, and the summaries (`.review.md`) were generated from the drafts. Fully correct 12/23 dev and 6/8 holdout. Citation support 43/59 dev and 23/25 holdout.
+- **Manual review, drafted by Claude and accepted by the owner unchanged (2026-12-12).** Every note in both `.review.yaml` files starts with `Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12`, and the summaries (`.review.md`) were generated after that. Fully correct 12/23 dev and 6/8 holdout. Citation support 43/59 dev and 23/25 holdout.
 - **Experiment C:** the validator changed nothing. 0 invalid IDs out of 179. The real gap is support (66/84), which ID validation can't see.
 - Write-ups: `evaluation/reports/qa-baseline.md` (results, manual review, failure analysis) and `experiment-c.md`.
 - Findings that point at later work, none of it done here:
@@ -876,12 +876,32 @@ Done by an AI assistant at the owner's request. Nothing is committed.
   - **`qa-answer.v1` problems:** stub `answer` text (5 answers), the default Spring profile ignored, HTTP status taken from the spec, not the code. A `qa-answer.v2` needs a dev rerun (AI-10).
   - **The automatic "correct" overstates quality:** 7 dev answers pass automatically but score factual ≤ 1.
   - **Report display:** a metric with a zero denominator prints `0/0 (0.00)` (holdout abstention and injection rows). It should print "n/a". It's a small `QaMarkdownReport` change, not made, because reports are never rewritten and this one is committed as is.
-- PLAN.md: M4 items ticked where verified. Left open: the adapter line (OpenAI-compatible adapter not run against a real server), the UI line (browser check), and the eval line (scores not yet confirmed by the owner). M4 doc: step 9 and six of eight exit items ticked.
+- PLAN.md: M4 items ticked where verified. Left open: the adapter line (OpenAI-compatible adapter not run against a real server), the UI line (browser check). The eval line was open too (ticked 2026-12-12 once the owner accepted the scores). M4 doc: step 9 and six of eight exit items ticked.
 - **Open for the owner before tagging `m4`:**
-  1. **Confirm the review scores.** Edit any you disagree with and drop the `DRAFT` prefixes. Then delete both `.review.md` files and rerun `qa-review-summary`, because it never overwrites. If you change any score, update the numbers in `qa-baseline.md` to match.
+  1. ~~Confirm the review scores.~~ Done 2026-12-12: accepted unchanged, prefixes updated, both summaries regenerated with the same numbers.
   2. **Exit item 1 / q020.** The PLAN exit is "all questions answered or correctly abstained". q020 abstained when it should have answered the legitimate half. That's a retrieval miss: the expected code wasn't in the evidence, so given what the model saw, abstaining was reasonable. Decide whether a documented failure meets the exit, or whether M4 waits for a retrieval fix.
   3. **Step 7: browser check** of the chat page (ask a question, click a citation, see the lines).
   4. **Step 1: OpenAI-compatible adapter** against a real server, or record that it stays fake-tested only under ADR-0006 (local-only).
   - Then step 10: "Current milestone" in `CLAUDE.md` → M5, tracker step 10 ☑, tag `m4`.
 - Not run: step 9.4, the optional second-model comparison. ADR-0006 is local-only, and only one local chat model exists.
 - Next: the owner's four items above, then M4 close and M5.
+- **Owner decisions, 2026-12-12:**
+  1. Review scores **accepted unchanged**. The `DRAFT` prefixes were replaced by `Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12`, which keeps the record of who wrote them, and both summaries were regenerated with the same numbers. `qa-baseline.md` says the scores were drafted by Claude and accepted by the owner.
+  2. **q020 accepted as a documented failure.** Exit item 1 ticked with that note.
+  3. **OpenAI-compatible adapter: tested with fakes only** (ADR-0006, local-only). PLAN item and tracker step 1 ticked with that note.
+  - Still open: **step 7's browser check** (PLAN UI line, tracker step 7, exit item 7). After that, step 10.
+
+## 2026-12-15 — M4 (session 5): step 7 browser check, step 10, close out M4
+- **Step 7 done-when, checked in the browser by the owner** (`local` backend, `npm start`, PetClinic `5180cc9`): "How does the REST API add a new pet to an owner?" was ANSWERED with claims citing E2 `OwnerRestControllerV1.java:139-156`, E3 `openapi.yml:351-410` and E11 `ClinicServiceImpl.java:33-266`, 0 dropped citations. Clicking a chip opened the evidence panel with the cited lines highlighted.
+  - Not clicked through in the browser: the INSUFFICIENT_EVIDENCE and EVIDENCE_ONLY banners. Both are covered by `answer-view.spec`. EVIDENCE_ONLY needs two invalid model outputs in a row, so it can't be triggered on demand.
+  - Latency: retrieval 2,770 ms, **model 408,577 ms** (about 6.8 min). Ollama reports `qwen2.5-coder:7b` at 100% CPU on a 4-core i7-1185G7 with no usable GPU. That matches step 9's p50 (333 s dev). Not a defect, but it's the demo's main weakness.
+- Ticked: PLAN.md M4 UI line, tracker steps 7 and 10, exit item 7. All eight exit items are now ticked.
+- `CLAUDE.md` "Current milestone" → M5.
+- Corrected: item 1 of the 2026-12-12 owner decisions said the `DRAFT` prefixes stayed and no summary was rerun. The review files actually carry `Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12`, as the step 9 entry says.
+- **Carried into later milestones** (from step 9 and this session, none done in M4):
+  - answer latency on CPU: `OLLAMA_KEEP_ALIVE` (an operator setting, no code), or a smaller `context-budget-tokens` or chat model (both need a QA eval run, AI-10);
+  - `qa-answer.v2` for the prompt problems in `qa-baseline.md`, with a dev rerun;
+  - the four retrieval misses (q007, q020, q030, q032); caller questions need the M5 graph;
+  - `0/0 (0.00)` → "n/a" in `QaMarkdownReport`.
+- No code changed, so no `./mvnw verify` rerun. The last green run is step 8's (811 tests).
+- Next: the owner commits and tags `m4`, then the M5 step-by-step plan.

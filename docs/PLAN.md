@@ -135,14 +135,14 @@ M0 closed 2026-11-07 (tag `m0`). Results and deviations are in [devlog.md](devlo
 **Exit:** a committed retrieval report with real numbers for three configurations. No LLM has been called yet.
 
 ### M4 — Grounded Q&A (15–20 h)
-- [ ] `ChatModel` port + adapters (Ollama, OpenAI-compatible). Provider, model and timeouts in config. `llm_call` audit rows store tokens, latency, model and prompt version, but not content by default.
+- [x] `ChatModel` port + adapters (Ollama, OpenAI-compatible). Provider, model and timeouts in config. `llm_call` audit rows store tokens, latency, model and prompt version, but not content by default. *(OpenAI-compatible adapter: tested with fakes only, by the owner's decision of 2026-12-12; v1 is local-only, ADR-0006.)*
 - [x] Versioned prompt templates (`prompts/qa-answer.v1.st`). Evidence goes in delimited blocks with IDs, and untrusted-content instructions sit in the system prompt.
 - [x] Structured output: a JSON schema → `QaModelOutput` record, Bean Validation, **one** repair retry. If that fails, degrade to an "evidence only" response.
 - [x] Citation validator: unknown evidence ID → dropped and counted. Every surviving citation maps to `(path, startLine, endLine, revision)`.
 - [x] Abstention gate before the LLM: if no evidence clears the fused-score threshold, return `INSUFFICIENT_EVIDENCE` without a model call.
 - [x] `POST /api/projects/{id}/chat` (sync, with a timeout), and conversation persistence.
-- [ ] UI: chat panel, answer with inline `[E3]` chips → evidence panel → code viewer at those lines. Uncertainties list and an insufficient-evidence state.
-- [ ] Eval: answer correctness (rubric graded by you, scores stored in the dataset review file), citation validity rate, citation support rate (sampled, manual), abstention precision/recall, injection-resistance pass rate, latency p50/p95, tokens per question.
+- [x] UI: chat panel, answer with inline `[E3]` chips → evidence panel → code viewer at those lines. Uncertainties list and an insufficient-evidence state. *(Chip → highlighted lines checked in the browser by the owner, 2026-12-15; the mode banners are covered by component tests.)*
+- [x] Eval: answer correctness (rubric graded by you, scores stored in the dataset review file), citation validity rate, citation support rate (sampled, manual), abstention precision/recall, injection-resistance pass rate, latency p50/p95, tokens per question. *(Scores drafted by Claude and accepted unchanged by the owner, 2026-12-12.)*
 - [x] **Experiment C: validator on vs off** (how many invalid citations it caught).
 
 **Exit:** all benchmark questions answered or correctly abstained, and the answer report is committed.

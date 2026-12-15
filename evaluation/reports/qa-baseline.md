@@ -39,7 +39,7 @@ The holdout has no abstention or injection questions, so its report prints those
 
 ## Manual review
 
-Scores follow the M4 rubric: factual and complete from 0 to 2, unsupported claims counted, and each citation marked as supporting its claims or not. **The scores were drafted by Claude (an AI assistant) against the dataset's gists and the code at the pinned SHA, and await the owner's confirmation.** Every note in the review files says so. The drafter had seen the automatic report before grading.
+Scores follow the M4 rubric: factual and complete from 0 to 2, unsupported claims counted, and each citation marked as supporting its claims or not. **The scores were drafted by Claude (an AI assistant) against the dataset's gists and the code at the pinned SHA, and the owner reviewed and accepted them unchanged on 2026-12-12.** Every note in the review files says so. The drafter had seen the automatic report before grading.
 
 | Metric | Dev ([summary](20261208-174054-hybrid-qa-dev.review.md)) | Holdout ([summary](20261210-171504-hybrid-qa-holdout.review.md)) | All 31 answers |
 |---|---:|---:|---:|

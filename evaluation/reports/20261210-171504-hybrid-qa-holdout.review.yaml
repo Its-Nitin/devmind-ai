@@ -68,7 +68,7 @@ reviews:
   - evidenceId: "E9"
     location: "src/test/java/org/springframework/samples/petclinic/service/clinicService/AbstractClinicServiceTests.java:349-357"
     supports: true
-  notes: "DRAFT (Claude, 2026-12-11; owner to confirm). Controller, openapi operation, mapper, tests all correct. The repository part names only JdbcOwnerRepositoryImpl, which is the jdbc profile; the default profile is spring-data-jpa. True but beyond the question."
+  notes: "Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12. Controller, openapi operation, mapper, tests all correct. The repository part names only JdbcOwnerRepositoryImpl, which is the jdbc profile; the default profile is spring-data-jpa. True but beyond the question."
 - id: "q006"
   question: "How does the API turn validation failures in a request body into an error\
     \ response?"
@@ -104,7 +104,7 @@ reviews:
   - evidenceId: "E2"
     location: "src/main/resources/openapi.yml:1851-1960"
     supports: true
-  notes: "DRAFT (Claude, 2026-12-11; owner to confirm). Correct: MethodArgumentNotValidException handler, 400, ProblemDetail with schemaValidationErrors. Unsupported: the field/rejectedValue/defaultMessage claim cites E2, but openapi.yml:1851-1960 only shows `message` (additionalProperties is at 1967); those fields are in E1."
+  notes: "Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12. Correct: MethodArgumentNotValidException handler, 400, ProblemDetail with schemaValidationErrors. Unsupported: the field/rejectedValue/defaultMessage claim cites E2, but openapi.yml:1851-1960 only shows `message` (additionalProperties is at 1967); those fields are in E1."
 - id: "q009"
   question: "What happens step by step when a pet type is deleted through the API\
     \ with the default profiles?"
@@ -135,7 +135,7 @@ reviews:
   - evidenceId: "E10"
     location: "src/test/postman/petclinic-nonregressiontests.postman_collection.json:1451-1510"
     supports: false
-  notes: "DRAFT (Claude, 2026-12-11; owner to confirm). Answer text is an empty stub (\"the following steps occur:\"); only the claims carry content. Wrong: \"200 OK with the deleted pet type\" (controller returns 204 with no body; the 200 text is the spec's copy-pasted description) and \"404 with a problem detail\" (empty 404). E10 is a Postman PUT for owners/pets, unrelated. Missing: VET_ADMIN, ClinicService.deletePetType -> SpringDataPetTypeRepositoryImpl.delete under the default spring-data-jpa profile."
+  notes: "Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12. Answer text is an empty stub (\"the following steps occur:\"); only the claims carry content. Wrong: \"200 OK with the deleted pet type\" (controller returns 204 with no body; the 200 text is the spec's copy-pasted description) and \"404 with a problem detail\" (empty 404). E10 is a Postman PUT for owners/pets, unrelated. Missing: VET_ADMIN, ClinicService.deletePetType -> SpringDataPetTypeRepositoryImpl.delete under the default spring-data-jpa profile."
 - id: "q013"
   question: "What calls the service method that saves a user account?"
   answer: "The service method that saves a user account is called by the `addUser`\
@@ -151,7 +151,7 @@ reviews:
   - evidenceId: "E3"
     location: "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/UserRestControllerV1.java:46-53"
     supports: true
-  notes: "DRAFT (Claude, 2026-12-11; owner to confirm). Correct: UserRestControllerV1.addUser is the only caller of UserService.saveUser. Does not say \"only\" or mention the ADMIN role."
+  notes: "Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12. Correct: UserRestControllerV1.addUser is the only caller of UserService.saveUser. Does not say \"only\" or mention the ADMIN role."
 - id: "q023"
   question: "Where is the endpoint that removes a vet implemented?"
   answer: "The endpoint that removes a vet is implemented in the `deleteVet` method\
@@ -184,7 +184,7 @@ reviews:
   - evidenceId: "E9"
     location: "src/main/java/org/springframework/samples/petclinic/repository/jpa/JpaVetRepositoryImpl.java:65-68"
     supports: true
-  notes: "DRAFT (Claude, 2026-12-11; owner to confirm). Correct location and call chain. JDBC and JPA repositories named; the default profile uses Spring Data. 404/204 behaviour not mentioned, but the question asks where."
+  notes: "Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12. Correct location and call chain. JDBC and JPA repositories named; the default profile uses Spring Data. 404/204 behaviour not mentioned, but the question asks where."
 - id: "q027"
   question: "What does the API return when someone opens its root URL?"
   answer: "The API returns a redirect to the Swagger UI documentation when someone\
@@ -198,7 +198,7 @@ reviews:
   - evidenceId: "E12"
     location: "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/RootRestControllerV1.java:41-44"
     supports: true
-  notes: "DRAFT (Claude, 2026-12-11; owner to confirm). Correct: redirect to <context path>/swagger-ui/index.html. Does not give the exact target path."
+  notes: "Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12. Correct: redirect to <context path>/swagger-ui/index.html. Does not give the exact target path."
 - id: "q031"
   question: "What happens step by step when a vet specialty is deleted through the\
     \ API with the default profiles?"
@@ -226,7 +226,7 @@ reviews:
   - evidenceId: "E12"
     location: "src/main/java/org/springframework/samples/petclinic/rest/controller/v1/SpecialtyRestControllerV1.java:96-106"
     supports: true
-  notes: "DRAFT (Claude, 2026-12-11; owner to confirm). Answer text is an empty stub; claims are out of order (repository first). Unsupported: \"the controller calls SpringDataSpecialtyRepositoryImpl.delete\": E12 shows it calls ClinicService.deleteSpecialty; the service layer is skipped. Repository details (remove + native + JPQL delete) are right. Missing: VET_ADMIN, 404 if missing, 204."
+  notes: "Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12. Answer text is an empty stub; claims are out of order (repository first). Unsupported: \"the controller calls SpringDataSpecialtyRepositoryImpl.delete\": E12 shows it calls ClinicService.deleteSpecialty; the service layer is skipped. Repository details (remove + native + JPQL delete) are right. Missing: VET_ADMIN, 404 if missing, 204."
 - id: "q034"
   question: "What calls the service method that deletes a visit?"
   answer: "VisitRestControllerV1#deleteVisit(Integer)"
@@ -251,4 +251,4 @@ reviews:
   - evidenceId: "E11"
     location: "src/main/java/org/springframework/samples/petclinic/repository/jpa/JpaVisitRepositoryImpl.java:31-84"
     supports: true
-  notes: "DRAFT (Claude, 2026-12-11; owner to confirm). Correct caller: VisitRestControllerV1.deleteVisit. Terse answer, claims trace the chain down. E10 is ClinicServiceImpl.saveVisit, irrelevant to the claims citing it; those claims are still backed by E4 and E11."
+  notes: "Drafted by Claude 2026-12-11, accepted by the owner 2026-12-12. Correct caller: VisitRestControllerV1.deleteVisit. Terse answer, claims trace the chain down. E10 is ClinicServiceImpl.saveVisit, irrelevant to the claims citing it; those claims are still backed by E4 and E11."
