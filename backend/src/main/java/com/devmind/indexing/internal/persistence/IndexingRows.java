@@ -2,6 +2,8 @@ package com.devmind.indexing.internal.persistence;
 
 import com.devmind.indexing.ParsedSymbol;
 import com.devmind.indexing.internal.domain.Chunk;
+import com.devmind.indexing.internal.domain.EdgeProvenance;
+import com.devmind.indexing.internal.domain.EdgeRelation;
 import org.jspecify.annotations.Nullable;
 
 /** Rows read and written by {@link IndexingQueries}. */
@@ -46,6 +48,15 @@ public final class IndexingRows {
 
     /** One path of a revision and the blob it holds. */
     public record RevisionFile(String path, long blobId) {}
+
+    /** An edge to insert, its symbols mapped to IDs (M5 step 1). */
+    public record NewEdge(
+            long sourceId,
+            @Nullable Long targetId,
+            @Nullable String targetRef,
+            EdgeRelation relation,
+            EdgeProvenance provenance,
+            int line) {}
 
     /** A chunk still to embed: its ID and the text the embedding model sees. */
     public record ChunkText(long id, String header, String content) {

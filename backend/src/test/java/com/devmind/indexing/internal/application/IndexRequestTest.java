@@ -31,18 +31,20 @@ class IndexRequestTest {
 
     @Test
     void configHashChangesWithAnyVersionButNotWithParserOrder() {
-        String hash = IndexConfigHash.of(List.of("java-1", "ts-1"), "chunk-1", "filters-1", "none");
+        String hash = IndexConfigHash.of(List.of("java-1", "ts-1"), "chunk-1", "edges-1", "filters-1", "none");
 
         assertThat(hash).matches("[0-9a-f]{64}");
-        assertThat(IndexConfigHash.of(List.of("ts-1", "java-1"), "chunk-1", "filters-1", "none"))
+        assertThat(IndexConfigHash.of(List.of("ts-1", "java-1"), "chunk-1", "edges-1", "filters-1", "none"))
                 .isEqualTo(hash);
-        assertThat(IndexConfigHash.of(List.of("java-2", "ts-1"), "chunk-1", "filters-1", "none"))
+        assertThat(IndexConfigHash.of(List.of("java-2", "ts-1"), "chunk-1", "edges-1", "filters-1", "none"))
                 .isNotEqualTo(hash);
-        assertThat(IndexConfigHash.of(List.of("java-1", "ts-1"), "chunk-2", "filters-1", "none"))
+        assertThat(IndexConfigHash.of(List.of("java-1", "ts-1"), "chunk-2", "edges-1", "filters-1", "none"))
                 .isNotEqualTo(hash);
-        assertThat(IndexConfigHash.of(List.of("java-1", "ts-1"), "chunk-1", "filters-2", "none"))
+        assertThat(IndexConfigHash.of(List.of("java-1", "ts-1"), "chunk-1", "edges-1", "filters-2", "none"))
                 .isNotEqualTo(hash);
-        assertThat(IndexConfigHash.of(List.of("java-1", "ts-1"), "chunk-1", "filters-1", "bge-m3"))
+        assertThat(IndexConfigHash.of(List.of("java-1", "ts-1"), "chunk-1", "edges-2", "filters-1", "none"))
+                .isNotEqualTo(hash);
+        assertThat(IndexConfigHash.of(List.of("java-1", "ts-1"), "chunk-1", "edges-1", "filters-1", "bge-m3"))
                 .isNotEqualTo(hash);
     }
 }

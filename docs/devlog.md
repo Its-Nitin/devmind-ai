@@ -921,3 +921,28 @@ Done by an AI assistant at the owner's request. Nothing is committed.
   - the edge resolver version joins `index_config_hash`, so existing revisions re-index once (blobs, chunks and embeddings reused), plus a dev retrieval run to show the M3 numbers are unchanged;
   - PetClinic pitfalls checked at `5180cc9`: the MockMvc controller tests (8 classes) have no call edges and mock `ClinicService`; test methods live in `AbstractClinicServiceTests`/`AbstractUserServiceTests` and run in four profile subclasses, so the eval matcher expands them through `EXTENDS`; each repository interface has two in-repo implementations plus a Spring Data interface with no code; the HTTP-contract VERIFIED rule can't fire on controllers whose mappings are in the generated `*Api` interfaces.
 - Next: step 1, edge schema and `EdgeResolver`.
+
+## 2026-12-16 — M5 (step 1, session 1): edges with SymbolSolver
+Code for tracker step 1 is in; the step isn't ticked yet (see "Still open").
+- **Built:**
+  - `V10__symbol_edge` as planned, except `line int NOT NULL CHECK (line >= 1)`: every extracted usage has a position, and a nullable line would only hide resolver bugs. Plan §1.1 amended.
+  - `javaparser-symbol-solver-core` at the JavaParser version (3.28.2). It brings Guava 33.6.0-jre and Javassist 3.31.0-GA transitively; Enforcer convergence passes.
+  - `EdgeResolver` (indexing domain): `resolve(List<Source>, Progress)` returns edges keyed by `(path, symbol_key)` plus `EdgeStats`; the job handler maps keys to `code_symbol` IDs. The plan's `RevisionSources` with the ID map inside wasn't needed: the domain stays free of row IDs.
+  - `JavaSymbolSolverEdgeResolver` (`edges-1`): `ReflectionTypeSolver(true)` + one `JavaParserTypeSolver` per detected source root over a per-job temp copy (paths escaping the root or not ending in `.java` are rejected; the copy is deleted afterwards). No JAR solver (not needed, see the rate below).
+  - Edge phase after embedding in `IndexRevisionJobHandler`, with progress per file and a heartbeat every 50 files. Edges are recomputed per revision (delete + batch insert, DB-8). Edges whose source or target key has no `code_symbol` are dropped and counted in the log (none in the fixture or PetClinic).
+  - Per-file budget `devmind.indexing.edge-file-budget: 10s` (injected `Clock`); past it, the file's remaining calls take the name fallback. Counted in `filesOverBudget`.
+  - `edges` added to `repository_revision.stats`; the resolver version joins `index_config_hash`, so **every existing revision re-indexes once** (blobs, chunks and embeddings reused).
+  - Record accessors (`pet.name()`) aren't resolved by the solver; a fallback resolves them when the receiver's type is a revision record with that component.
+- **Owner decision, 2026-12-16 (smarter fallback):** the first PetClinic run (`5180cc9`, 109 files) had a resolution rate of **19.6%**; most "unresolved" calls were calls into Spring/Mockito/AssertJ, which the JDK-only solver can't see. Chosen: when the solver fails, (1) narrow the name match to the receiver's declared type as written (still `STATIC_NAME_MATCH`), and (2) count calls whose receiver type, constructor type or static import is outside the revision, or a call chain started by one, as **external** instead of unresolved. A unique name candidate still wins over the chain rule, because a library can return a revision type.
+  | PetClinic `5180cc9` | resolved | name-matched | unresolved | external | rate | edges |
+  |---|---|---|---|---|---|---|
+  | solver + name match only | 462 | 202 | 2,726 | 314 | 0.1959 | 4,849 |
+  | + receiver narrowing, library receivers/imports | 462 | 351 | 1,133 | 1,758 | 0.4178 | 4,865 |
+  | + library call chains (final, `edges-1`) | 462 | 351 | **48** | 2,843 | **0.9443** | 4,865 |
+  3,704 call sites, 0 files over budget, 0 failed, about 5 s. Measured with a throwaway resolver-only probe (not committed). The in-repo edges didn't change between rows 2 and 3, so the jump is classification, not new guesses. The rate counts only calls that may target the revision; plan §1.3 item 8 says "in-repo call sites", which is the same set as far as written names can tell. Well above the ~70% bar, so the JAR solver wasn't tried (ADR-0004 "revisit when" not triggered).
+  - What it means: the controller → `ClinicService#findOwnerById` hop now exists (`STATIC_NAME_MATCH`, via the field's declared type). The 48 left are mostly calls on method results the source doesn't type (`lookup().save(x)` with several `save/1` candidates).
+- `./mvnw clean verify` green: 861 tests, 2 skipped, coverage met. Gitleaks clean on `backend/src` and `docs`.
+- Tests: `SymbolKeysTest`, `WrittenTypesTest`, `JavaSymbolSolverEdgeResolverTest` (fixture project in `src/test/resources/edges/fixture` covering every case in plan §1.3 plus record accessors, library chains and the budget), schema and job-handler tests for storage, replacement and progress.
+- **Still open for step 1's done-when** (needs the local stack, Ollama and the owner):
+  1. Index PetClinic `5180cc9` through the real job (new revision row from the hash change). Record the old and new `index_config_hash` and the stored `stats.edges`; they should match the table's last row.
+  2. One dev retrieval eval (`hybrid`) on the new revision; the numbers should equal the M3 baseline exactly, since retrieval doesn't read edges until step 4.

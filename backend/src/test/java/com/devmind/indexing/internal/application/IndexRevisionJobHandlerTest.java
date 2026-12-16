@@ -9,6 +9,7 @@ import com.devmind.ai.EmbeddingPort;
 import com.devmind.ai.EmbeddingUnavailableException;
 import com.devmind.indexing.CodeParser;
 import com.devmind.indexing.RevisionReadyEvent;
+import com.devmind.indexing.internal.domain.EdgeResolver;
 import com.devmind.ingestion.IngestionPipeline;
 import com.devmind.ingestion.ProjectSource;
 import com.devmind.ingestion.SourceSnapshotProvider;
@@ -78,13 +79,14 @@ class IndexRevisionJobHandlerTest {
             IngestionPipeline pipeline,
             IndexWriter writer,
             IndexingProperties properties,
-            Clock clock) {
+            Clock clock,
+            EdgeResolver edges) {
         this.handler = handler;
         this.jdbc = jdbc;
         this.json = json;
         this.projects = new TestProjects(jdbc);
         this.embedding = embedding;
-        this.collaborators = new Collaborators(sources, parsers, pipeline, writer, properties, clock);
+        this.collaborators = new Collaborators(sources, parsers, pipeline, writer, properties, clock, edges);
     }
 
     @BeforeEach
@@ -130,6 +132,58 @@ class IndexRevisionJobHandlerTest {
         assertThat(counts(projectId)).isEqualTo(new Counts(1, 5, 5, 6, number(stats, "chunks")));
         assertThat(events.stream(RevisionReadyEvent.class))
                 .containsExactly(new RevisionReadyEvent(projectId, id(revision), commitA.name()));
+    }
+
+    @Test
+    void storesTheRevisionsEdgesBetweenItsSymbolsWithTheirStats() {
+        // When
+        index(projectId, commitA.name());
+
+        // Then: the constructor call resolves to the constructor's symbol (M5 step 1)
+        long revisionId = id(revision(projectId, commitA.name()));
+        assertThat(edges(revisionId))
+                .contains(
+                        new EdgeRow(
+                                "com.acme.OwnerService#find(String)",
+                                "com.acme.Owner#Owner(String)",
+                                null,
+                                "CALLS",
+                                "STATIC_RESOLVED",
+                                5),
+                        new EdgeRow(
+                                "com.acme.OwnerService#find(String)",
+                                "com.acme.Owner",
+                                null,
+                                "REFERENCES",
+                                "STATIC_RESOLVED",
+                                4),
+                        new EdgeRow(
+                                "com.acme.Owner#name", null, "java.lang.String", "REFERENCES", "STATIC_RESOLVED", 4));
+        assertThat(stats(revision(projectId, commitA.name())).get("edges"))
+                .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.map(String.class, Object.class))
+                .containsEntry("files", 3)
+                .containsEntry("callSites", 1)
+                .containsEntry("resolved", 1)
+                .containsEntry("resolutionRate", 1.0)
+                .containsEntry("filesFailed", 0)
+                .containsEntry("edges", edges(revisionId).size());
+    }
+
+    @Test
+    void indexingARevisionAgainReplacesItsEdges() {
+        // Given: a revision whose run failed after the edge phase, so the retry runs it again
+        index(projectId, commitA.name());
+        long revisionId = id(revision(projectId, commitA.name()));
+        List<EdgeRow> first = edges(revisionId);
+        jdbc.sql("UPDATE repository_revision SET status = 'FAILED' WHERE id = ?")
+                .param(revisionId)
+                .update();
+
+        // When
+        index(projectId, commitA.name());
+
+        // Then
+        assertThat(edges(revisionId)).isNotEmpty().containsExactlyInAnyOrderElementsOf(first);
     }
 
     @Test
@@ -264,10 +318,17 @@ class IndexRevisionJobHandlerTest {
         FakeJobContext context = FakeJobContext.of(projectId, payload(commitA.name()));
         handler.handle(context);
 
-        // Then: files grow to all 9 entries, whatever was kept; then embedding, from 0 to every chunk
+        // Then: files grow to all 9 entries, whatever was kept; then embedding, from 0 to every chunk; then edges, one
+        // report per Java file that parsed
         long chunks = counts(projectId).chunks();
         assertThat(context.phases())
-                .containsExactly(IndexRevisionJobHandler.PHASE, IndexRevisionJobHandler.EMBEDDING_PHASE);
+                .containsExactly(
+                        IndexRevisionJobHandler.PHASE,
+                        IndexRevisionJobHandler.EMBEDDING_PHASE,
+                        IndexRevisionJobHandler.EDGES_PHASE);
+        assertThat(context.progress(IndexRevisionJobHandler.EDGES_PHASE))
+                .extracting(FakeJobContext.Report::done)
+                .containsExactly(1L, 2L, 3L);
         assertThat(context.progress(IndexRevisionJobHandler.PHASE))
                 .extracting(FakeJobContext.Report::done)
                 .isSorted()
@@ -451,7 +512,8 @@ class IndexRevisionJobHandlerTest {
             IngestionPipeline pipeline,
             IndexWriter writer,
             IndexingProperties properties,
-            Clock clock) {}
+            Clock clock,
+            EdgeResolver edges) {}
 
     /** A handler like the application's, embedding with {@code port} instead. */
     private IndexRevisionJobHandler handlerWith(EmbeddingPort port) {
@@ -459,7 +521,7 @@ class IndexRevisionJobHandlerTest {
         ActiveEmbeddingModel model = new ActiveEmbeddingModel(port, c.writer());
         return new IndexRevisionJobHandler(
                 c.sources(),
-                new IndexToolchain(c.parsers(), c.pipeline(), model),
+                new IndexToolchain(c.parsers(), c.pipeline(), model, c.edges()),
                 c.writer(),
                 c.properties(),
                 c.clock(),
@@ -571,6 +633,35 @@ class IndexRevisionJobHandlerTest {
     }
 
     /** Chunks of the blob at {@code path}: how many, and how many belong to a symbol. */
+    record EdgeRow(
+            String source,
+            @Nullable String target,
+            @Nullable String targetRef,
+            String relation,
+            String provenance,
+            int line) {}
+
+    /** The revision's edges, by symbol key. */
+    private List<EdgeRow> edges(long revisionId) {
+        return jdbc.sql("""
+                        SELECT s.symbol_key AS source, t.symbol_key AS target, e.target_ref, e.relation,
+                               e.provenance, e.line
+                          FROM symbol_edge e
+                          JOIN code_symbol s ON s.id = e.source_symbol_id
+                          LEFT JOIN code_symbol t ON t.id = e.target_symbol_id
+                         WHERE e.revision_id = ?
+                         ORDER BY e.id""")
+                .param(revisionId)
+                .query((rs, row) -> new EdgeRow(
+                        rs.getString("source"),
+                        rs.getString("target"),
+                        rs.getString("target_ref"),
+                        rs.getString("relation"),
+                        rs.getString("provenance"),
+                        rs.getInt("line")))
+                .list();
+    }
+
     record FileChunks(long chunks, long withSymbol) {}
 
     private FileChunks chunksOf(long project, String path) {

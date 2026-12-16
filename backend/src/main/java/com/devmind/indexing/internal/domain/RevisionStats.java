@@ -20,7 +20,9 @@ import org.jspecify.annotations.Nullable;
  * @param redactions secrets replaced across the revision's files
  * @param encodingFallbacks files read as ISO-8859-1 because they weren't valid UTF-8
  * @param durationMs the last attempt's duration
+ *
  * @param embeddings the embedding phase (M3); null for revisions indexed before it existed
+ * @param edges the edge phase (M5); null for revisions indexed before it existed
  */
 public record RevisionStats(
         long filesKept,
@@ -33,7 +35,8 @@ public record RevisionStats(
         long redactions,
         int encodingFallbacks,
         long durationMs,
-        @Nullable EmbeddingStats embeddings) {
+        @Nullable EmbeddingStats embeddings,
+        @Nullable EdgeStats edges) {
 
     public RevisionStats {
         Objects.requireNonNull(excluded, "excluded");

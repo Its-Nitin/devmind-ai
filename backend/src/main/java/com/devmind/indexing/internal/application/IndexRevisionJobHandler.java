@@ -6,11 +6,17 @@ import com.devmind.indexing.ParseStatus;
 import com.devmind.indexing.ParsedFile;
 import com.devmind.indexing.internal.application.IndexBatch.Blob;
 import com.devmind.indexing.internal.application.IndexBatch.BlobKey;
+import com.devmind.indexing.internal.domain.EdgeResolver.EdgeResolution;
+import com.devmind.indexing.internal.domain.EdgeResolver.Source;
+import com.devmind.indexing.internal.domain.EdgeStats;
+import com.devmind.indexing.internal.domain.ResolvedEdge;
 import com.devmind.indexing.internal.domain.RevisionStats;
 import com.devmind.indexing.internal.domain.RevisionStats.EmbeddingStats;
 import com.devmind.indexing.internal.domain.SymbolChunker;
+import com.devmind.indexing.internal.domain.SymbolRef;
 import com.devmind.indexing.internal.persistence.IndexingRows.ChunkText;
 import com.devmind.indexing.internal.persistence.IndexingRows.ExistingBlob;
+import com.devmind.indexing.internal.persistence.IndexingRows.NewEdge;
 import com.devmind.indexing.internal.persistence.IndexingRows.Revision;
 import com.devmind.indexing.internal.persistence.IndexingRows.RevisionStatus;
 import com.devmind.indexing.internal.persistence.IndexingRows.RevisionTotals;
@@ -36,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -53,6 +60,11 @@ class IndexRevisionJobHandler implements JobHandler {
     static final String PHASE = "files";
 
     static final String EMBEDDING_PHASE = "embedding";
+
+    static final String EDGES_PHASE = "edges";
+
+    /** Files resolved between two heartbeats; resolution takes milliseconds to seconds per file. */
+    private static final int EDGE_HEARTBEAT_FILES = 50;
 
     private static final Logger log = LoggerFactory.getLogger(IndexRevisionJobHandler.class);
 
@@ -145,6 +157,9 @@ class IndexRevisionJobHandler implements JobHandler {
         if (!embed(context, revision.id(), model, run)) {
             return JobOutcome.retryable("lease-lost", "Another attempt took over the job.");
         }
+        if (!resolveEdges(context, revision.id(), run)) {
+            return JobOutcome.retryable("lease-lost", "Another attempt took over the job.");
+        }
         return finish(
                 projectId, revision.id(), snapshot.commitSha(), model, run, Duration.between(started, clock.instant()));
     }
@@ -219,6 +234,46 @@ class IndexRevisionJobHandler implements JobHandler {
         return true;
     }
 
+    /**
+     * Resolves the revision's edges over its stored Java files, outside any transaction, then replaces its edges in a
+     * short one (SPRING-2, M5 step 1). Always the whole revision: which symbol a call resolves to depends on every
+     * file, so edges can't be reused per blob the way symbols are.
+     *
+     * @return false if the lease was lost
+     */
+    private boolean resolveEdges(JobContext context, long revisionId, Run run) {
+        List<Source> sources = writer.javaSources(revisionId);
+        EdgeResolution resolution = toolchain.edges().resolve(sources, (done, total) -> {
+            context.progress(EDGES_PHASE, done, total);
+            return done % EDGE_HEARTBEAT_FILES != 0 || context.heartbeat();
+        });
+        if (resolution.stopped() || !context.heartbeat()) {
+            return false;
+        }
+        Map<SymbolRef, Long> ids = writer.symbolIds(revisionId);
+        List<NewEdge> rows = new ArrayList<>(resolution.edges().size());
+        int unmapped = 0;
+        for (ResolvedEdge edge : resolution.edges()) {
+            Long source = ids.get(edge.source());
+            SymbolRef targetRef = edge.target();
+            Long target = targetRef == null ? null : ids.get(targetRef);
+            if (source == null || (targetRef != null && target == null)) {
+                unmapped++; // the resolver and the collector disagree on a key: a bug, never a guess
+                continue;
+            }
+            rows.add(new NewEdge(source, target, edge.targetRef(), edge.relation(), edge.provenance(), edge.line()));
+        }
+        if (unmapped > 0) {
+            log.warn(
+                    "Revision {}: {} edges point at symbols that weren't stored; they were dropped",
+                    revisionId,
+                    unmapped);
+        }
+        writer.replaceEdges(revisionId, rows);
+        run.edges = resolution.stats().withEdges(rows.size());
+        return true;
+    }
+
     /** Validates the stored revision against what was kept, then marks it READY or FAILED with its stats. */
     private JobOutcome finish(
             long projectId,
@@ -269,7 +324,8 @@ class IndexRevisionJobHandler implements JobHandler {
                         model.key(),
                         run.embeddingsNew,
                         Math.max(0, totals.embeddedChunks() - run.embeddingsNew),
-                        run.embeddingMs));
+                        run.embeddingMs),
+                run.edges);
     }
 
     /** Counters of one attempt. */
@@ -280,6 +336,7 @@ class IndexRevisionJobHandler implements JobHandler {
         private int blobsReused;
         private long embeddingsNew;
         private long embeddingMs;
+        private @Nullable EdgeStats edges;
 
         Run(IngestionStats ingestion) {
             this.ingestion = ingestion;

@@ -76,7 +76,8 @@ class SchemaTest {
                         "code_chunk",
                         "embedding_model",
                         "chunk_embedding",
-                        "evaluation_run");
+                        "evaluation_run",
+                        "symbol_edge");
         assertThat(extensions).contains("vector", "pg_trgm", "citext");
     }
 
@@ -109,6 +110,11 @@ class SchemaTest {
                         VALUES (?, 'd.yaml', ?, 'RETRIEVAL', 'hybrid', 'DEV', '{}', '{}', 'r.json', now())
                         """).params(projectId, "0".repeat(64)).update();
 
+        jdbc.sql("""
+                        INSERT INTO symbol_edge (revision_id, source_symbol_id, target_symbol_id, relation, provenance, line)
+                        VALUES (?, ?, ?, 'CALLS', 'STATIC_RESOLVED', 6)
+                        """).params(revisionId, methodId, typeId).update();
+
         jdbc.sql("DELETE FROM project WHERE id = ?").param(projectId).update();
 
         assertThat(count("SELECT count(*) FROM repository_revision WHERE project_id = ?", projectId))
@@ -125,6 +131,27 @@ class SchemaTest {
                 .isZero();
         assertThat(count("SELECT count(*) FROM evaluation_run WHERE project_id = ?", projectId))
                 .isZero();
+        assertThat(count("SELECT count(*) FROM symbol_edge WHERE revision_id = ?", revisionId))
+                .isZero();
+    }
+
+    @Test
+    void anEdgeNeedsATargetSymbolOrATargetReference() {
+        long projectId = insertProject();
+        long revisionId = insertRevision(projectId, "e".repeat(40));
+        long blobId = insertBlob(projectId);
+        long methodId = insertSymbol(blobId, null, "METHOD", 1, 3);
+        String insert = """
+                INSERT INTO symbol_edge (revision_id, source_symbol_id, target_symbol_id, target_ref, relation,
+                                         provenance, line)
+                VALUES (?, ?, NULL, ?, 'CALLS', 'STATIC_NAME_MATCH', 2)
+                """;
+
+        jdbc.sql(insert).params(revisionId, methodId, "save/1").update();
+
+        assertThatThrownBy(() ->
+                        jdbc.sql(insert).params(revisionId, methodId, null).update())
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

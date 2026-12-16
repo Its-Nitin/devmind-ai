@@ -9,8 +9,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Identifies everything that shapes an index besides the commit: parser, chunker and filter versions and the
- * embedding model (architecture §5). Part of a revision's key, so indexing the same commit under new rules makes a new
+ * Identifies everything that shapes an index besides the commit: parser, chunker, edge resolver and filter versions
+ * and the embedding model (architecture §5). Part of a revision's key, so indexing the same commit under new rules makes a new
  * revision instead of mixing old and new rows.
  */
 public final class IndexConfigHash {
@@ -24,9 +24,13 @@ public final class IndexConfigHash {
      *     none})
      */
     public static String of(
-            List<String> parserVersions, String chunkerVersion, String filterRulesVersion, String embeddingModel) {
+            List<String> parserVersions,
+            String chunkerVersion,
+            String edgeResolverVersion,
+            String filterRulesVersion,
+            String embeddingModel) {
         String parsers = parserVersions.stream().sorted().collect(Collectors.joining(","));
-        String joined = Stream.of(parsers, chunkerVersion, filterRulesVersion, embeddingModel)
+        String joined = Stream.of(parsers, chunkerVersion, edgeResolverVersion, filterRulesVersion, embeddingModel)
                 .collect(Collectors.joining("|"));
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(joined.getBytes(StandardCharsets.UTF_8));

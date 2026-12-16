@@ -50,7 +50,7 @@ CREATE TABLE symbol_edge (
   target_ref       text,                       -- textual target when unresolved / external
   relation         text NOT NULL CHECK (relation IN ('CALLS','IMPORTS','EXTENDS','IMPLEMENTS','OVERRIDES','REFERENCES','HTTP_CALLS')),
   provenance       text NOT NULL CHECK (provenance IN ('STATIC_RESOLVED','STATIC_NAME_MATCH','HEURISTIC','LLM_INFERRED')),
-  line             int,
+  line             int NOT NULL CHECK (line >= 1),  -- 1-based line of the usage (NOT NULL since step 1)
   CHECK (target_symbol_id IS NOT NULL OR target_ref IS NOT NULL)
 );
 CREATE INDEX symbol_edge_src_idx ON symbol_edge (revision_id, source_symbol_id);

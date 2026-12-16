@@ -6,13 +6,17 @@ import com.devmind.indexing.RevisionReadyEvent;
 import com.devmind.indexing.internal.application.IndexBatch.Blob;
 import com.devmind.indexing.internal.application.IndexBatch.BlobKey;
 import com.devmind.indexing.internal.domain.Chunk;
+import com.devmind.indexing.internal.domain.EdgeResolver.Source;
 import com.devmind.indexing.internal.domain.SymbolChunker;
+import com.devmind.indexing.internal.domain.SymbolRef;
+import com.devmind.indexing.internal.persistence.EdgeQueries;
 import com.devmind.indexing.internal.persistence.EmbeddingQueries;
 import com.devmind.indexing.internal.persistence.IndexingQueries;
 import com.devmind.indexing.internal.persistence.IndexingRows.ChunkText;
 import com.devmind.indexing.internal.persistence.IndexingRows.ExistingBlob;
 import com.devmind.indexing.internal.persistence.IndexingRows.NewBlob;
 import com.devmind.indexing.internal.persistence.IndexingRows.NewChunk;
+import com.devmind.indexing.internal.persistence.IndexingRows.NewEdge;
 import com.devmind.indexing.internal.persistence.IndexingRows.NewSymbol;
 import com.devmind.indexing.internal.persistence.IndexingRows.Revision;
 import com.devmind.indexing.internal.persistence.IndexingRows.RevisionFile;
@@ -41,12 +45,19 @@ class IndexWriter {
 
     private final IndexingQueries queries;
     private final EmbeddingQueries embeddings;
+    private final EdgeQueries edges;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    IndexWriter(IndexingQueries queries, EmbeddingQueries embeddings, ApplicationEventPublisher events, Clock clock) {
+    IndexWriter(
+            IndexingQueries queries,
+            EmbeddingQueries embeddings,
+            EdgeQueries edges,
+            ApplicationEventPublisher events,
+            Clock clock) {
         this.queries = queries;
         this.embeddings = embeddings;
+        this.edges = edges;
         this.events = events;
         this.clock = clock;
     }
@@ -179,6 +190,24 @@ class IndexWriter {
     @Transactional
     int writeEmbeddings(long modelId, List<Long> chunkIds, List<float[]> vectors) {
         return embeddings.insert(modelId, chunkIds, vectors);
+    }
+
+    /** The revision's Java files that parsed, for the edge resolver (M5 step 1). */
+    @Transactional(readOnly = true)
+    List<Source> javaSources(long revisionId) {
+        return edges.javaSources(revisionId);
+    }
+
+    /** The revision's symbol IDs by file and key. */
+    @Transactional(readOnly = true)
+    Map<SymbolRef, Long> symbolIds(long revisionId) {
+        return edges.symbolIds(revisionId);
+    }
+
+    /** Replaces the revision's edges in one transaction, so a retried run never leaves two sets (DB-8). */
+    @Transactional
+    void replaceEdges(long revisionId, List<NewEdge> rows) {
+        edges.replaceEdges(revisionId, rows);
     }
 
     /**

@@ -110,10 +110,15 @@
       <version>${jgit.version}</version>
     </dependency>
 
-    <!-- Java parsing (ADR-0004); the symbol solver arrives with edges in M5 -->
+    <!-- Java parsing (ADR-0004): declarations (M2) and edges through the symbol solver (M5) -->
     <dependency>
       <groupId>com.github.javaparser</groupId>
       <artifactId>javaparser-core</artifactId>
+      <version>${javaparser.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.github.javaparser</groupId>
+      <artifactId>javaparser-symbol-solver-core</artifactId>
       <version>${javaparser.version}</version>
     </dependency>
 

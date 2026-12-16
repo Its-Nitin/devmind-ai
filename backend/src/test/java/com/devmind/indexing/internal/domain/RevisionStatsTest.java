@@ -25,10 +25,11 @@ class RevisionStatsTest {
         assertThat(stats.filesKept()).isEqualTo(5);
         assertThat(stats.excluded()).isEqualTo(Map.of("path", 1));
         assertThat(stats.embeddings()).isNull();
+        assertThat(stats.edges()).isNull();
     }
 
     @Test
-    void roundTripsTheEmbeddingStats() {
+    void roundTripsTheEmbeddingAndEdgeStats() {
         RevisionStats stats = new RevisionStats(
                 5,
                 Map.of("path", 1),
@@ -40,7 +41,8 @@ class RevisionStatsTest {
                 1,
                 0,
                 120,
-                new RevisionStats.EmbeddingStats("ollama/mxbai-embed-large@4688", 7, 2, 900));
+                new RevisionStats.EmbeddingStats("ollama/mxbai-embed-large@4688", 7, 2, 900),
+                new EdgeStats(3, 10, 6, 1, 2, 1, 0.7778, 0, 0, 25));
 
         assertThat(json.readValue(json.writeValueAsString(stats), RevisionStats.class))
                 .isEqualTo(stats);

@@ -1,6 +1,7 @@
 package com.devmind.indexing.internal.application;
 
 import com.devmind.indexing.CodeParser;
+import com.devmind.indexing.internal.domain.EdgeResolver;
 import com.devmind.indexing.internal.domain.IndexConfigHash;
 import com.devmind.indexing.internal.domain.SymbolChunker;
 import com.devmind.ingestion.IngestionPipeline;
@@ -21,11 +22,14 @@ class IndexToolchain {
     private final List<CodeParser> parsers;
     private final IngestionPipeline pipeline;
     private final ActiveEmbeddingModel embedding;
+    private final EdgeResolver edges;
 
-    IndexToolchain(List<CodeParser> parsers, IngestionPipeline pipeline, ActiveEmbeddingModel embedding) {
+    IndexToolchain(
+            List<CodeParser> parsers, IngestionPipeline pipeline, ActiveEmbeddingModel embedding, EdgeResolver edges) {
         this.parsers = List.copyOf(parsers);
         this.pipeline = pipeline;
         this.embedding = embedding;
+        this.edges = edges;
     }
 
     IngestionPipeline pipeline() {
@@ -35,6 +39,11 @@ class IndexToolchain {
     /** Returns the parser for {@code language}, if one supports it. */
     Optional<CodeParser> parserFor(String language) {
         return parsers.stream().filter(parser -> parser.supports(language)).findFirst();
+    }
+
+    /** The edge resolver (M5 step 1). */
+    EdgeResolver edges() {
+        return edges;
     }
 
     /** The embedding model, resolved on first use; see {@link ActiveEmbeddingModel#model()} for what it throws. */
@@ -56,6 +65,7 @@ class IndexToolchain {
         return IndexConfigHash.of(
                 parsers.stream().map(CodeParser::version).toList(),
                 SymbolChunker.VERSION,
+                edges.version(),
                 pipeline.rulesVersion(),
                 model.key());
     }
