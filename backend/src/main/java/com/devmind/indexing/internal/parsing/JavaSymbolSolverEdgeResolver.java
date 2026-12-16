@@ -41,6 +41,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -62,11 +63,13 @@ import org.slf4j.LoggerFactory;
  * directory, laid out by path, so the solver can find types by package; it's deleted when the run ends. Types resolve
  * against the revision's own source and the JDK only: DevMind never builds the target, and its own classpath must not
  * leak into the result. When resolution fails, a call is matched by name and arity, and a type by simple name, within
- * the revision; exactly one candidate makes a {@code STATIC_NAME_MATCH} edge, anything else an unresolved one.
+ * the revision; exactly one candidate makes a {@code STATIC_NAME_MATCH} edge, anything else an unresolved one. Once
+ * every file is done, methods get {@code OVERRIDES} edges to the methods of revision supertypes they override (M5
+ * step 2).
  */
 public final class JavaSymbolSolverEdgeResolver implements EdgeResolver {
 
-    static final String VERSION = "edges-1";
+    static final String VERSION = "edges-2"; // edges-2: OVERRIDES (M5 step 2)
 
     /** Prefix of the per-run temporary directory. */
     static final String TEMP_PREFIX = "devmind-edges-";
@@ -141,6 +144,9 @@ public final class JavaSymbolSolverEdgeResolver implements EdgeResolver {
         private final Map<String, List<SymbolRef>> typesBySimpleName = new HashMap<>();
         private final Map<String, List<SymbolRef>> typesByQualifiedName = new HashMap<>();
 
+        /** Each type's instance methods that a subtype can override, by signature ({@code find(int)}). */
+        private final Map<SymbolRef, Map<String, Declared>> overridable = new HashMap<>();
+
         Run(Path root, List<Source> sources) {
             this.root = root;
             this.sources = sources;
@@ -160,6 +166,7 @@ public final class JavaSymbolSolverEdgeResolver implements EdgeResolver {
                     return new EdgeResolution(List.of(), counts.stats(edges.size()), true);
                 }
             }
+            overrides();
             return new EdgeResolution(List.copyOf(edges.values()), counts.stats(edges.size()), false);
         }
 
@@ -231,6 +238,17 @@ public final class JavaSymbolSolverEdgeResolver implements EdgeResolver {
                     String name = method.getNameAsString();
                     add(methodsByArity, name + "/" + method.getParameters().size(), ref);
                     add(methodsByName, name, ref);
+                    if (!method.isStatic()
+                            && !method.isPrivate()
+                            && method.getParentNode().orElse(null) instanceof TypeDeclaration<?> type) {
+                        SymbolKeys.enclosing(type)
+                                .filter(typeKey -> SymbolKeys.isDeclaration(type))
+                                .ifPresent(typeKey -> overridable
+                                        .computeIfAbsent(new SymbolRef(path, typeKey), t -> new HashMap<>())
+                                        .put(
+                                                key.substring(key.indexOf('#') + 1),
+                                                new Declared(ref, line(method.getName()))));
+                    }
                 });
             }
             for (TypeDeclaration<?> type : unit.findAll(TypeDeclaration.class)) {
@@ -634,6 +652,78 @@ public final class JavaSymbolSolverEdgeResolver implements EdgeResolver {
             return new ResolvedEdge(source, target, null, relation, EdgeProvenance.STATIC_RESOLVED, line);
         }
 
+        /**
+         * {@code OVERRIDES} edges from each overridable method to the same signature in every revision supertype,
+         * found through the {@code EXTENDS}/{@code IMPLEMENTS} edges with a target (M5 step 2). Signatures are the
+         * parameter types as written, so an override of a generic parameter ({@code save(T)} by {@code save(Owner)})
+         * isn't found. A method several types override is {@code HEURISTIC} for each of them: which one runs is
+         * unknown (ADR-0004). Otherwise the edge is as strong as the weakest supertype edge on its path.
+         */
+        private void overrides() {
+            Map<SymbolRef, List<Supertype>> supertypes = new HashMap<>();
+            for (ResolvedEdge edge : edges.values()) {
+                SymbolRef target = edge.target();
+                if (target != null
+                        && (edge.relation() == EdgeRelation.EXTENDS || edge.relation() == EdgeRelation.IMPLEMENTS)) {
+                    supertypes
+                            .computeIfAbsent(edge.source(), type -> new ArrayList<>())
+                            .add(new Supertype(target, edge.provenance()));
+                }
+            }
+            List<ResolvedEdge> found = new ArrayList<>();
+            Map<SymbolRef, Integer> overriders = new HashMap<>();
+            overridable.forEach((type, methods) -> ancestors(type, supertypes).forEach((ancestor, provenance) -> {
+                Map<String, Declared> inherited = overridable.getOrDefault(ancestor, Map.of());
+                methods.forEach((signature, method) -> {
+                    Declared overridden = inherited.get(signature);
+                    if (overridden != null) {
+                        found.add(new ResolvedEdge(
+                                method.ref(),
+                                overridden.ref(),
+                                null,
+                                EdgeRelation.OVERRIDES,
+                                provenance,
+                                method.line()));
+                        overriders.merge(overridden.ref(), 1, Integer::sum);
+                    }
+                });
+            }));
+            for (ResolvedEdge edge : found) {
+                SymbolRef target = Objects.requireNonNull(edge.target(), "an override targets a method");
+                merge(
+                        overriders.getOrDefault(target, 0) > 1
+                                ? new ResolvedEdge(
+                                        edge.source(),
+                                        target,
+                                        null,
+                                        edge.relation(),
+                                        EdgeProvenance.HEURISTIC,
+                                        edge.line())
+                                : edge);
+            }
+        }
+
+        /**
+         * Every revision supertype of a type, transitively, with the weakest provenance on the strongest path to it.
+         * The type itself is never its own ancestor, even in a cyclic hierarchy.
+         */
+        private Map<SymbolRef, EdgeProvenance> ancestors(SymbolRef type, Map<SymbolRef, List<Supertype>> supertypes) {
+            Map<SymbolRef, EdgeProvenance> found = new LinkedHashMap<>();
+            ArrayDeque<Supertype> pending = new ArrayDeque<>(supertypes.getOrDefault(type, List.of()));
+            while (!pending.isEmpty()) {
+                Supertype next = pending.removeFirst();
+                EdgeProvenance known = found.get(next.type());
+                if (next.type().equals(type) || (known != null && known.compareTo(next.provenance()) <= 0)) {
+                    continue;
+                }
+                found.put(next.type(), next.provenance());
+                for (Supertype above : supertypes.getOrDefault(next.type(), List.of())) {
+                    pending.addLast(new Supertype(above.type(), weaker(next.provenance(), above.provenance())));
+                }
+            }
+            return found;
+        }
+
         /** Keeps one edge per relationship within a symbol: the first line, the strongest provenance. */
         private void merge(ResolvedEdge edge) {
             EdgeKey key = new EdgeKey(edge.source(), edge.target(), edge.targetRef(), edge.relation());
@@ -705,6 +795,17 @@ public final class JavaSymbolSolverEdgeResolver implements EdgeResolver {
     private static int line(Node node) {
         return node.getBegin().map(position -> position.line).orElse(1);
     }
+
+    /** Provenance is ordered strongest first. */
+    private static EdgeProvenance weaker(EdgeProvenance a, EdgeProvenance b) {
+        return a.compareTo(b) >= 0 ? a : b;
+    }
+
+    /** A method a subtype can override, and the line of its name. */
+    private record Declared(SymbolRef ref, int line) {}
+
+    /** A direct supertype, as strong as the edge that names it. */
+    private record Supertype(SymbolRef type, EdgeProvenance provenance) {}
 
     private record EdgeKey(
             SymbolRef source,

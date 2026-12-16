@@ -946,3 +946,16 @@ Code for tracker step 1 is in; the step isn't ticked yet (see "Still open").
 - **Still open for step 1's done-when** (needs the local stack, Ollama and the owner):
   1. Index PetClinic `5180cc9` through the real job (new revision row from the hash change). Record the old and new `index_config_hash` and the stored `stats.edges`; they should match the table's last row.
   2. One dev retrieval eval (`hybrid`) on the new revision; the numbers should equal the M3 baseline exactly, since retrieval doesn't read edges until step 4.
+
+## 2026-12-16 — M5 (step 2): override edges
+- **Built:** after every file is resolved, `JavaSymbolSolverEdgeResolver` adds `OVERRIDES` edges from each instance method (not static, not private, not in an anonymous class) to the same signature in every revision supertype, transitively, through the `EXTENDS`/`IMPLEMENTS` edges that have a target. The line is the overriding method's name. No extra dispatch edges are stored: per plan §2.2, step 3's traversal links callers of the interface method to the implementations.
+  - Provenance: `HEURISTIC` for every override of a method that several types override (the runtime bean is unknown, ADR-0004); otherwise the weakest supertype edge on the strongest path (`STATIC_RESOLVED`, or `STATIC_NAME_MATCH` when a supertype was matched by name).
+  - A cyclic hierarchy (invalid Java, but possible in a revision) ends: a type is never its own ancestor.
+  - Not found, and recorded as a limitation: an override of a generic parameter (`save(T)` by `save(Owner)`), because signatures are the parameter types as written. PetClinic has no in-repo generic supertypes, so nothing there depends on it. Supertypes outside the revision (Spring Data `Repository`, the generated `*Api` interfaces) get no override edges.
+  - Resolver version `edges-1` → `edges-2`, so the config hash changes again. Step 1's still-open owner runs (index PetClinic, dev retrieval eval) can be done once, on `edges-2`.
+- **PetClinic `5180cc9` (resolver-only probe, not committed):** 110 `OVERRIDES` edges, 36 `STATIC_RESOLVED` and 74 `HEURISTIC`; total edges 4,865 → 4,975; call stats unchanged (rate 0.9443).
+  - `STATIC_RESOLVED`: `ClinicService` ← `ClinicServiceImpl`, `UserService` ← `UserServiceImpl`, and the four `*RepositoryOverride` ← `SpringData*RepositoryImpl` pairs.
+  - `HEURISTIC`: the seven repository interfaces (JDBC + JPA implementations, and the Spring Data interfaces that redeclare methods for `OwnerRepository` and `PetRepository`), and `AbstractClinicServiceTests` ← two of its four profile subclasses, which override its `clearCache()` hook.
+- **Done-when met on the edges:** `OwnerRestControllerV1#getOwner(Integer)` CALLS `ClinicService#findOwnerById(int)` (`STATIC_NAME_MATCH`), and `ClinicServiceImpl#findOwnerById(int)` OVERRIDES it (`STATIC_RESOLVED`). Walking that as a query is step 3.
+- Tests: `OverrideEdgesTest` (single implementation, several implementations, abstract base, transitive supertype, static/private/overloads/constructors excluded, supertype outside the revision, records and enums, name-matched supertype, cycle). `TickingClock` moved to its own test file to share it.
+- `./mvnw clean verify` green: 870 tests, 2 skipped, 0 Checkstyle violations, coverage met.

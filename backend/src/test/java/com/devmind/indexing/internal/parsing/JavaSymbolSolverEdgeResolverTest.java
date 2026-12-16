@@ -15,16 +15,12 @@ import com.devmind.indexing.internal.domain.EdgeResolver.Source;
 import com.devmind.indexing.internal.domain.EdgeStats;
 import com.devmind.indexing.internal.domain.ResolvedEdge;
 import com.devmind.indexing.internal.domain.SymbolRef;
-import com.devmind.support.MutableClock;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
@@ -392,32 +388,5 @@ class JavaSymbolSolverEdgeResolverTest {
 
     private static org.assertj.core.data.Offset<Double> within() {
         return org.assertj.core.data.Offset.offset(0.0001);
-    }
-
-    /** A clock that moves forward by {@code step} on every reading. */
-    private static final class TickingClock extends Clock {
-
-        private final MutableClock clock = new MutableClock(Instant.parse("2026-12-15T00:00:00Z"));
-        private final Duration step;
-
-        TickingClock(Duration step) {
-            this.step = step;
-        }
-
-        @Override
-        public Instant instant() {
-            clock.advance(step);
-            return clock.instant();
-        }
-
-        @Override
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
     }
 }

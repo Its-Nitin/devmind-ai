@@ -23,7 +23,7 @@ Corrections from the code as built: migrations are `V10`/`V11` (`V9` is `evaluat
 | # | Step | PR | Time | Done |
 |---|---|---|---|---|
 | 1 | Edge schema + `EdgeResolver` with SymbolSolver | `feat/indexing-edges` | 4–5 h | ☐ |
-| 2 | Interface→implementation and override edges | `feat/indexing-edges-impl` | 1–2 h | ☐ |
+| 2 | Interface→implementation and override edges | `feat/indexing-edges-impl` | 1–2 h | ☑ |
 | 3 | Bounded traversal (recursive CTE) + neighbors API | `feat/graph-traversal` | 2–3 h | ☐ |
 | 4 | Enable graph expansion in retrieval + Experiment B | `eval/experiment-b` | 2 h | ☐ |
 | 5 | Diff → hunks → changed symbols | `feat/impact-diff` | 3 h | ☐ |
