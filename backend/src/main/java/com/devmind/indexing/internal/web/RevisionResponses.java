@@ -2,9 +2,15 @@ package com.devmind.indexing.internal.web;
 
 import com.devmind.indexing.SymbolKind;
 import com.devmind.indexing.internal.application.RevisionReadService.DirectoryListing;
+import com.devmind.indexing.internal.application.RevisionReadService.NeighborsView;
 import com.devmind.indexing.internal.application.RevisionReadService.SourceSlice;
 import com.devmind.indexing.internal.application.RevisionReadService.SymbolSearch;
 import com.devmind.indexing.internal.application.RevisionReadService.SymbolView;
+import com.devmind.indexing.internal.application.SymbolGraph.Hop;
+import com.devmind.indexing.internal.application.SymbolGraph.Neighbor;
+import com.devmind.indexing.internal.domain.EdgeProvenance;
+import com.devmind.indexing.internal.domain.EdgeRelation;
+import com.devmind.indexing.internal.domain.GraphDirection;
 import com.devmind.indexing.internal.domain.RevisionStats;
 import com.devmind.indexing.internal.persistence.RevisionReadRows.DirectoryEntry;
 import com.devmind.indexing.internal.persistence.RevisionReadRows.RevisionRow;
@@ -165,6 +171,68 @@ final class RevisionResponses {
                     search.commitSha(),
                     search.results().map(SymbolResponse::of).getContent(),
                     new PagedModel<>(search.results()).getMetadata());
+        }
+    }
+
+    /**
+     * The symbols reached from a symbol in the revision's graph, nearest first (M5 step 3).
+     *
+     * @param relations the relations that were followed
+     * @param truncated whether a limit cut the result: some neighbors are missing, so treat it as incomplete
+     */
+    record NeighborsResponse(
+            String commitSha,
+            SymbolResponse symbol,
+            GraphDirection direction,
+            int depth,
+            List<EdgeRelation> relations,
+            List<NeighborResponse> neighbors,
+            boolean truncated) {
+
+        static NeighborsResponse of(NeighborsView view) {
+            return new NeighborsResponse(
+                    view.commitSha(),
+                    SymbolResponse.of(view.symbol()),
+                    view.direction(),
+                    view.depth(),
+                    view.relations().stream().sorted().toList(),
+                    view.neighborhood().neighbors().stream()
+                            .map(NeighborResponse::of)
+                            .toList(),
+                    view.neighborhood().truncated());
+        }
+    }
+
+    /**
+     * A reached symbol and the path that reached it from the requested one.
+     *
+     * @param depth hops from the requested symbol
+     * @param fanOutTruncated whether it had more neighbors than were followed
+     * @param path the edges walked, in order
+     */
+    record NeighborResponse(SymbolResponse symbol, int depth, boolean fanOutTruncated, List<HopResponse> path) {
+
+        static NeighborResponse of(Neighbor neighbor) {
+            return new NeighborResponse(
+                    SymbolResponse.of(neighbor.symbol()),
+                    neighbor.depth(),
+                    neighbor.fanOutTruncated(),
+                    neighbor.path().stream().map(HopResponse::of).toList());
+        }
+    }
+
+    /**
+     * An edge of a path, always from its source to its target, whichever way the walk went: a walk toward callers
+     * lists caller → callee edges.
+     *
+     * @param from source symbol ID
+     * @param to target symbol ID
+     * @param line where the source uses the target, in the source's file
+     */
+    record HopResponse(UUID from, UUID to, EdgeRelation relation, EdgeProvenance provenance, int line) {
+
+        static HopResponse of(Hop hop) {
+            return new HopResponse(hop.from(), hop.to(), hop.relation(), hop.provenance(), hop.line());
         }
     }
 

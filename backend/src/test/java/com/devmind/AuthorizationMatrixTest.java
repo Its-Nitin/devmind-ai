@@ -130,6 +130,9 @@ class AuthorizationMatrixTest {
             entry(
                     new Endpoint("GET", "/api/projects/{projectId}/revisions/{sha}/symbols/{symbolId}"),
                     new RevisionScoped("")),
+            entry(
+                    new Endpoint("GET", "/api/projects/{projectId}/revisions/{sha}/symbols/{symbolId}/neighbors"),
+                    new RevisionScoped("?direction=IN")),
             // retrieval
             entry(
                     new Endpoint("POST", "/api/projects/{projectId}/retrieve"),

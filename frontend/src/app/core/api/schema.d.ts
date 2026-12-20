@@ -316,6 +316,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/projects/{projectId}/revisions/{sha}/symbols/{symbolId}/neighbors': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Walk a revision's symbol graph from a symbol
+     * @description Nearest first, each symbol once by its shortest path. IN finds what depends on the symbol (callers, referrers), OUT what it depends on. OVERRIDES edges are followed both ways, so an interface method reaches its implementations. Fan-out, node and row limits apply; when one cuts the result, truncated is true.
+     */
+    get: operations['neighbors'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -454,6 +474,18 @@ export interface components {
       /** Format: int32 */
       to: number;
     };
+    HopResponse: {
+      /** Format: uuid */
+      from: string;
+      /** Format: int32 */
+      line: number;
+      /** @enum {string} */
+      provenance: 'STATIC_RESOLVED' | 'STATIC_NAME_MATCH' | 'HEURISTIC' | 'LLM_INFERRED';
+      /** @enum {string} */
+      relation: 'CALLS' | 'IMPORTS' | 'EXTENDS' | 'IMPLEMENTS' | 'OVERRIDES' | 'REFERENCES' | 'HTTP_CALLS';
+      /** Format: uuid */
+      to: string;
+    };
     IndexJobResponse: {
       /** Format: uuid */
       jobId: string;
@@ -493,6 +525,24 @@ export interface components {
       revision: string;
       /** @enum {string} */
       role: 'USER' | 'ASSISTANT';
+    };
+    NeighborResponse: {
+      /** Format: int32 */
+      depth: number;
+      fanOutTruncated: boolean;
+      path: components['schemas']['HopResponse'][];
+      symbol: components['schemas']['SymbolResponse'];
+    };
+    NeighborsResponse: {
+      commitSha: string;
+      /** Format: int32 */
+      depth: number;
+      /** @enum {string} */
+      direction: 'IN' | 'OUT';
+      neighbors: components['schemas']['NeighborResponse'][];
+      relations: ('CALLS' | 'IMPORTS' | 'EXTENDS' | 'IMPLEMENTS' | 'OVERRIDES' | 'REFERENCES' | 'HTTP_CALLS')[];
+      symbol: components['schemas']['SymbolResponse'];
+      truncated: boolean;
     };
     PageMetadata: {
       /** Format: int64 */
@@ -1755,6 +1805,74 @@ export interface operations {
   getSymbol: {
     parameters: {
       query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        sha: string;
+        symbolId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Invalid request (code: validation-failed lists the fields in errors) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in (code: unauthenticated) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not found, or not yours (code: <resource>-not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not READY yet (code: revision-not-ready), or the prefix matches more than one commit (code: revision-ambiguous) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (code: internal-error) */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  neighbors: {
+    parameters: {
+      query?: {
+        /** @description IN for dependents, OUT for dependencies */
+        direction?: 'IN' | 'OUT';
+        /** @description Relations to follow, repeatable; default CALLS, REFERENCES and OVERRIDES */
+        relation?:
+          ('CALLS' | 'IMPORTS' | 'EXTENDS' | 'IMPLEMENTS' | 'OVERRIDES' | 'REFERENCES' | 'HTTP_CALLS')[] | null;
+        /** @description Hops from the symbol */
+        depth?: number;
+      };
       header?: never;
       path: {
         projectId: string;

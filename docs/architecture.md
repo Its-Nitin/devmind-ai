@@ -81,11 +81,11 @@ flowchart TB
 | `project` | Projects, ownership, **`ProjectAccessPolicy`** | `ProjectApi`, `ProjectAccessPolicy`, `ProjectId` |
 | `job` | Job table, worker, leases, retries, progress; job reads resolve to their project's `ProjectAccessPolicy` check (ADR-0010) | `JobApi`, `JobHandler` SPI (`JobContext`, `JobOutcome`), `JobId`, `JobView` |
 | `ingestion` | Clone/read sources, path validation, filtering, normalization, secret scan | `SourceSnapshotProvider` (`ProjectSource` → `SnapshotOutcome` = `Opened(SourceSnapshot)` \| `Failed(SourceProblem)`), `SourceFile`, `SnapshotStats`; `IngestionPipeline` (`FileOutcome` = `Kept(NormalizedFile)` \| `Excluded(ExclusionReason)`), `IngestionStats` |
-| `indexing` | Revisions, blobs, symbols, chunks, edges, embedding orchestration | `IndexingApi`, `CodeParser` SPI (`ParsedFile`, `ParsedSymbol`, `SymbolKind`, `ParseStatus`), `RevisionReadyEvent`, read models |
+| `indexing` | Revisions, blobs, symbols, chunks, edges and their bounded traversal (M5 step 3: `retrieval` and `impact` both need it, and `retrieval` can't depend on `impact`), embedding orchestration | `IndexingApi`, `CodeParser` SPI (`ParsedFile`, `ParsedSymbol`, `SymbolKind`, `ParseStatus`), `RevisionReadyEvent`, read models |
 | `ai` | Model ports, adapters, prompt registry, `llm_call` audit | `ChatModelPort`, `EmbeddingPort`, `PromptRegistry` |
 | `retrieval` | Lexical/vector/symbol retrievers, fusion, graph expansion | `RetrievalApi`, `Evidence`, `RetrievalConfig` |
 | `qa` | Chat use case, citation validation, conversations | `QaApi` |
-| `impact` | Diffing, changed symbols, traversal, test recommendation, findings | `ImpactApi` |
+| `impact` | Diffing, changed symbols, impact traversal (over `indexing`'s graph), test recommendation, findings | `ImpactApi` |
 | `evaluation` | Dataset loading, runners, metrics, reports | `EvaluationRunner` (profile `eval` only) |
 | `agent` *(stretch)* | MCP server, tool registry, bounded loop | — |
 
@@ -322,7 +322,7 @@ All under `/api`, JSON, ProblemDetail (RFC 9457) errors, `X-Correlation-Id`. Lis
 | GET | `/projects/{projectId}/revisions/{sha}/file?path=&from=&to=` | source slice, at most 2000 lines per call (422 `line-range-invalid` past the end) |
 | GET | `/projects/{projectId}/revisions/{sha}/symbols?q=&kind=` | search: exact name or qualified name first, then trigram similarity ≥ 0.4 |
 | GET | `/projects/{projectId}/revisions/{sha}/symbols/{symbolId}` | symbol detail + direct members (`symbolId` = `code_symbol.public_id`) |
-| GET | `/projects/{projectId}/revisions/{sha}/symbols/{symbolId}/neighbors?relation=&direction=&depth=` | graph |
+| GET | `/projects/{projectId}/revisions/{sha}/symbols/{symbolId}/neighbors?direction=IN\|OUT&relation=&depth=1..3` | symbols reached from a symbol, nearest first, each with its path of edges; `OVERRIDES` followed both ways; bounded by `devmind.indexing.graph`, then `truncated` |
 | POST | `/projects/{projectId}/retrieve` | debug/eval: ranked evidence |
 | POST | `/projects/{projectId}/chat` | `{question, revision, conversationId?}` |
 | POST | `/projects/{projectId}/analyses` | `{baseRef, headRef}` → 202 |

@@ -328,6 +328,48 @@ class RevisionControllerTest {
         }
 
         @Test
+        void walksToTheCallersOfASymbolWithTheirPaths() {
+            // Given: OwnerService#findById calls the Owner constructor
+            String constructor = symbolId("CONSTRUCTOR", "Owner");
+
+            // When
+            JsonNode callers = body(get(revision() + "/symbols/" + constructor + "/neighbors?direction=IN"));
+            JsonNode callees = body(get(revision() + "/symbols/" + symbolId("METHOD", "findById")
+                    + "/neighbors?direction=OUT&relation=CALLS&depth=2"));
+
+            // Then
+            assertThat(callers.get("commitSha").asString()).isEqualTo(commit.name());
+            assertThat(callers.get("depth").asInt()).isEqualTo(1);
+            assertThat(callers.get("truncated").asBoolean()).isFalse();
+            assertThat(callers.at("/neighbors/0/symbol/qualifiedName").asString())
+                    .isEqualTo("com.acme.OwnerService#findById");
+            assertThat(callers.at("/neighbors/0/path/0/relation").asString()).isEqualTo("CALLS");
+            assertThat(callers.at("/neighbors/0/path/0/provenance").asString()).isEqualTo("STATIC_RESOLVED");
+            assertThat(callers.at("/neighbors/0/path/0/to").asString()).isEqualTo(constructor);
+            assertThat(callees.get("relations").valueStream().map(JsonNode::asString))
+                    .containsExactly("CALLS");
+            assertThat(callees.at("/neighbors/0/symbol/symbolId").asString()).isEqualTo(constructor);
+        }
+
+        @Test
+        void rejectsANeighborWalkOutsideItsBounds() {
+            String constructor = symbolId("CONSTRUCTOR", "Owner");
+
+            assertThat(get(revision() + "/symbols/" + constructor + "/neighbors?depth=4"))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat(get(revision() + "/symbols/" + constructor + "/neighbors?depth=0"))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat(get(revision() + "/symbols/" + constructor + "/neighbors?direction=SIDEWAYS"))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat(get(revision() + "/symbols/" + constructor + "/neighbors?relation=FRIENDS"))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+            assertCode(
+                    get(revision() + "/symbols/" + UUID.randomUUID() + "/neighbors"),
+                    HttpStatus.NOT_FOUND,
+                    "symbol-not-found");
+        }
+
+        @Test
         void answersSymbolsOutsideTheRevisionWith404() {
             assertCode(get(revision() + "/symbols/" + UUID.randomUUID()), HttpStatus.NOT_FOUND, "symbol-not-found");
             assertThat(get(revision() + "/symbols/not-a-uuid")).hasStatus(HttpStatus.BAD_REQUEST);

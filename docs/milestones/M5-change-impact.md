@@ -170,6 +170,14 @@ Tests:
 
 **Done when:** the traversal tests pass, and the neighbors endpoint works for PetClinic symbols.
 
+**As built (2026-12-20):**
+- The traversal lives in **`indexing`** (`SymbolGraph` + `GraphQueries`), not in `impact`. The edges are `indexing`'s tables, and step 4 needs the traversal in `retrieval`, which can't depend on `impact`. It's module-internal for now. Steps 4 and 6 will need a public entry point, so its shape is decided then (architecture §3.2 amended).
+- Override hops use the **mirrored branch**: `OVERRIDES` is followed both ways in either direction, but **never twice in a row**. Otherwise an implementation would reach its sibling implementations through the interface. Overrides edges already point at every supertype transitively (step 2), so no chain is lost.
+- Each symbol is listed once, by its shortest path (ties go to the lowest edge IDs). The fan-out counts **distinct neighbors**, not edges, so several call sites of the same caller count once.
+- There's one extra bound, **`max-rows`** (20,000). The walk keeps every path, and an outer `LIMIT` stops Postgres from pulling rows once it's reached. Breadth-first evaluation means the deepest rows are cut first.
+- Config is `devmind.indexing.graph.*`, not `devmind.impact.traversal`. The query parameter is `direction=IN|OUT`, uppercase like `kind=` (API-9). The response is bounded with `truncated` instead of paginated, like the directory listing.
+- **Still open** (needs the owner's stack): call the endpoint on PetClinic `5180cc9` once it's indexed under `edges-2`.
+
 ## Step 4 — Graph expansion in retrieval + Experiment B (2 h)
 
 1. Implement the expansion that was a no-op in M3: for the top `seeds` (5) fused items that map to a method symbol, add their depth-1 neighbors (callers and callees via `CALLS`/`OVERRIDES`).

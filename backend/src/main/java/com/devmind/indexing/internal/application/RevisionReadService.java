@@ -2,6 +2,9 @@ package com.devmind.indexing.internal.application;
 
 import com.devmind.identity.UserId;
 import com.devmind.indexing.SymbolKind;
+import com.devmind.indexing.internal.application.SymbolGraph.Neighborhood;
+import com.devmind.indexing.internal.domain.EdgeRelation;
+import com.devmind.indexing.internal.domain.GraphDirection;
 import com.devmind.indexing.internal.domain.RevisionReadException.DirectoryNotFound;
 import com.devmind.indexing.internal.domain.RevisionReadException.FileNotFound;
 import com.devmind.indexing.internal.domain.RevisionReadException.LineRangeInvalid;
@@ -10,6 +13,7 @@ import com.devmind.indexing.internal.domain.RevisionReadException.RevisionNotFou
 import com.devmind.indexing.internal.domain.RevisionReadException.RevisionNotReady;
 import com.devmind.indexing.internal.domain.RevisionReadException.SymbolNotFound;
 import com.devmind.indexing.internal.domain.SourceLines;
+import com.devmind.indexing.internal.domain.TraversalLimits;
 import com.devmind.indexing.internal.persistence.IndexingRows.RevisionStatus;
 import com.devmind.indexing.internal.persistence.RevisionQueries;
 import com.devmind.indexing.internal.persistence.RevisionReadRows.DirectoryEntry;
@@ -21,6 +25,7 @@ import com.devmind.ingestion.SourceFile;
 import com.devmind.project.ProjectAccessPolicy;
 import com.devmind.project.ProjectId;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
@@ -48,10 +53,12 @@ public class RevisionReadService {
 
     private final ProjectAccessPolicy accessPolicy;
     private final RevisionQueries queries;
+    private final SymbolGraph graph;
 
-    RevisionReadService(ProjectAccessPolicy accessPolicy, RevisionQueries queries) {
+    RevisionReadService(ProjectAccessPolicy accessPolicy, RevisionQueries queries, SymbolGraph graph) {
         this.accessPolicy = accessPolicy;
         this.queries = queries;
+        this.graph = graph;
     }
 
     /** A directory's direct children: subdirectories first, then files, each group by name. */
@@ -74,6 +81,25 @@ public class RevisionReadService {
 
         public SymbolView {
             children = List.copyOf(children);
+        }
+    }
+
+    /**
+     * The symbols reached from one symbol, nearest first.
+     *
+     * @param depth hops, at most the configured maximum
+     * @param relations the relations followed, all as given
+     */
+    public record NeighborsView(
+            String commitSha,
+            SymbolSummary symbol,
+            GraphDirection direction,
+            int depth,
+            Set<EdgeRelation> relations,
+            Neighborhood neighborhood) {
+
+        public NeighborsView {
+            relations = Set.copyOf(relations);
         }
     }
 
@@ -186,6 +212,37 @@ public class RevisionReadService {
                 revision.commitSha(),
                 detail,
                 queries.symbolChildren(detail.id(), detail.summary().path()));
+    }
+
+    /**
+     * Walks the revision's symbol graph from a symbol (M5 step 3), within the configured fan-out, node and row
+     * limits; whatever they cut is flagged as truncated.
+     *
+     * @param relations the relations to follow; empty for the configured default set
+     * @param depth hops, at least 1; above the configured maximum it's lowered to it
+     * @throws SymbolNotFound if no symbol with this ID is in the revision
+     */
+    @Transactional(readOnly = true)
+    public NeighborsView neighbors(
+            UserId user,
+            ProjectId project,
+            String sha,
+            UUID symbolId,
+            GraphDirection direction,
+            Set<EdgeRelation> relations,
+            int depth) {
+        RevisionRow revision = readableRevision(accessPolicy.requireOwner(user, project), sha);
+        SymbolDetail detail = queries.symbolDetail(revision.id(), symbolId).orElseThrow(SymbolNotFound::new);
+        TraversalLimits defaults = graph.defaultLimits();
+        TraversalLimits limits = defaults.with(
+                Math.min(depth, defaults.maxDepth()), relations.isEmpty() ? defaults.relations() : relations);
+        return new NeighborsView(
+                revision.commitSha(),
+                detail.summary(),
+                direction,
+                limits.maxDepth(),
+                limits.relations(),
+                graph.neighborhood(revision.id(), detail.id(), direction, limits));
     }
 
     /**

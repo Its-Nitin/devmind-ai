@@ -1599,6 +1599,129 @@
         "summary" : "Get a symbol of a revision, with its direct members",
         "tags" : [ "Revisions" ]
       }
+    },
+    "/api/projects/{projectId}/revisions/{sha}/symbols/{symbolId}/neighbors" : {
+      "get" : {
+        "description" : "Nearest first, each symbol once by its shortest path. IN finds what depends on the symbol (callers, referrers), OUT what it depends on. OVERRIDES edges are followed both ways, so an interface method reaches its implementations. Fan-out, node and row limits apply; when one cuts the result, truncated is true.",
+        "operationId" : "neighbors",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sha",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "pattern" : "^[0-9a-f]{7,40}$"
+          }
+        }, {
+          "in" : "path",
+          "name" : "symbolId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "IN for dependents, OUT for dependencies",
+          "in" : "query",
+          "name" : "direction",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "IN",
+            "enum" : [ "IN", "OUT" ]
+          }
+        }, {
+          "description" : "Relations to follow, repeatable; default CALLS, REFERENCES and OVERRIDES",
+          "in" : "query",
+          "name" : "relation",
+          "required" : false,
+          "schema" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CALLS", "IMPORTS", "EXTENDS", "IMPLEMENTS", "OVERRIDES", "REFERENCES", "HTTP_CALLS" ]
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "description" : "Hops from the symbol",
+          "in" : "query",
+          "name" : "depth",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 1,
+            "maximum" : 3,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid request (code: validation-failed lists the fields in errors)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not signed in (code: unauthenticated)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not found, or not yours (code: <resource>-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not READY yet (code: revision-not-ready), or the prefix matches more than one commit (code: revision-ambiguous)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected error (code: internal-error)"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "summary" : "Walk a revision's symbol graph from a symbol",
+        "tags" : [ "Revisions" ]
+      }
     }
   },
   "components" : {
@@ -2006,6 +2129,32 @@
         },
         "required" : [ "commitSha", "content", "from", "language", "lineCount", "path", "to" ]
       },
+      "HopResponse" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "provenance" : {
+            "type" : "string",
+            "enum" : [ "STATIC_RESOLVED", "STATIC_NAME_MATCH", "HEURISTIC", "LLM_INFERRED" ]
+          },
+          "relation" : {
+            "type" : "string",
+            "enum" : [ "CALLS", "IMPORTS", "EXTENDS", "IMPLEMENTS", "OVERRIDES", "REFERENCES", "HTTP_CALLS" ]
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "from", "line", "provenance", "relation", "to" ]
+      },
       "IndexJobResponse" : {
         "type" : "object",
         "properties" : {
@@ -2111,6 +2260,64 @@
           }
         },
         "required" : [ "content", "createdAt", "revision", "role" ]
+      },
+      "NeighborResponse" : {
+        "type" : "object",
+        "properties" : {
+          "depth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fanOutTruncated" : {
+            "type" : "boolean"
+          },
+          "path" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HopResponse"
+            }
+          },
+          "symbol" : {
+            "$ref" : "#/components/schemas/SymbolResponse"
+          }
+        },
+        "required" : [ "depth", "fanOutTruncated", "path", "symbol" ]
+      },
+      "NeighborsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "commitSha" : {
+            "type" : "string"
+          },
+          "depth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "direction" : {
+            "type" : "string",
+            "enum" : [ "IN", "OUT" ]
+          },
+          "neighbors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NeighborResponse"
+            }
+          },
+          "relations" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CALLS", "IMPORTS", "EXTENDS", "IMPLEMENTS", "OVERRIDES", "REFERENCES", "HTTP_CALLS" ]
+            }
+          },
+          "symbol" : {
+            "$ref" : "#/components/schemas/SymbolResponse"
+          },
+          "truncated" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "commitSha", "depth", "direction", "neighbors", "relations", "symbol", "truncated" ]
       },
       "PageMetadata" : {
         "type" : "object",

@@ -263,7 +263,8 @@ public class RevisionQueries {
         return json.readTree(stored).isEmpty() ? null : json.readValue(stored, RevisionStats.class);
     }
 
-    private static SymbolSummary toSummary(ResultSet rs, String path) throws SQLException {
+    /** Maps the {@code code_symbol} columns of a summary; {@link GraphQueries} reads the same ones. */
+    static SymbolSummary toSummary(ResultSet rs, String path) throws SQLException {
         return new SymbolSummary(
                 Objects.requireNonNull(rs.getObject("public_id", UUID.class)),
                 SymbolKind.valueOf(rs.getString("kind")),

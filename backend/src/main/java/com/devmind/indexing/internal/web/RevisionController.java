@@ -3,8 +3,11 @@ package com.devmind.indexing.internal.web;
 import com.devmind.identity.CurrentUser;
 import com.devmind.indexing.SymbolKind;
 import com.devmind.indexing.internal.application.RevisionReadService;
+import com.devmind.indexing.internal.domain.EdgeRelation;
+import com.devmind.indexing.internal.domain.GraphDirection;
 import com.devmind.indexing.internal.web.RevisionResponses.DirectoryResponse;
 import com.devmind.indexing.internal.web.RevisionResponses.FileSliceResponse;
+import com.devmind.indexing.internal.web.RevisionResponses.NeighborsResponse;
 import com.devmind.indexing.internal.web.RevisionResponses.RevisionResponse;
 import com.devmind.indexing.internal.web.RevisionResponses.SymbolDetailResponse;
 import com.devmind.indexing.internal.web.RevisionResponses.SymbolSearchResponse;
@@ -18,6 +21,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
@@ -39,6 +43,9 @@ class RevisionController {
 
     static final String BASE_PATH = "/api/projects/{projectId}/revisions";
     static final int MAX_PAGE_SIZE = 100;
+
+    /** Neighbor walks go at most this many hops (PLAN M5); the configured maximum can lower it further. */
+    static final int MAX_DEPTH = 3;
 
     /** A full commit SHA, or a prefix of at least 7 characters. */
     private static final String SHA = "^[0-9a-f]{7,40}$";
@@ -133,5 +140,35 @@ class RevisionController {
             @PathVariable @Pattern(regexp = SHA) String sha,
             @PathVariable UUID symbolId) {
         return SymbolDetailResponse.of(revisions.symbol(currentUser.id(), new ProjectId(projectId), sha, symbolId));
+    }
+
+    @GetMapping("/{sha}/symbols/{symbolId}/neighbors")
+    @Operation(
+            summary = "Walk a revision's symbol graph from a symbol",
+            description = "Nearest first, each symbol once by its shortest path. IN finds what depends on the symbol "
+                    + "(callers, referrers), OUT what it depends on. OVERRIDES edges are followed both ways, so an "
+                    + "interface method reaches its implementations. Fan-out, node and row limits apply; when one "
+                    + "cuts the result, truncated is true.")
+    @ApiResponse(responseCode = "409", description = NOT_READY)
+    NeighborsResponse neighbors(
+            @PathVariable UUID projectId,
+            @PathVariable @Pattern(regexp = SHA) String sha,
+            @PathVariable UUID symbolId,
+            @Parameter(description = "IN for dependents, OUT for dependencies") @RequestParam(defaultValue = "IN")
+                    GraphDirection direction,
+            @Parameter(description = "Relations to follow, repeatable; default CALLS, REFERENCES and OVERRIDES")
+                    @RequestParam(name = "relation", required = false)
+                    @Nullable
+                    Set<EdgeRelation> relations,
+            @Parameter(description = "Hops from the symbol") @RequestParam(defaultValue = "1") @Min(1) @Max(MAX_DEPTH)
+                    int depth) {
+        return NeighborsResponse.of(revisions.neighbors(
+                currentUser.id(),
+                new ProjectId(projectId),
+                sha,
+                symbolId,
+                direction,
+                relations == null ? Set.of() : relations,
+                depth));
     }
 }
