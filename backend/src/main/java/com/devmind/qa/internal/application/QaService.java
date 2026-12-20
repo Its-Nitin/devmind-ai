@@ -27,6 +27,7 @@ import com.devmind.retrieval.Evidence;
 import com.devmind.retrieval.RetrievalApi;
 import com.devmind.retrieval.RetrievalResult;
 import com.devmind.retrieval.RetrieverRun;
+import com.devmind.retrieval.Via;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
@@ -58,7 +59,14 @@ import tools.jackson.databind.json.JsonMapper;
 public class QaService implements QaApi {
 
     static final String PURPOSE = "qa-answer";
+    /** The prompt without graph expansion (M4). */
     static final PromptRef PROMPT = new PromptRef("qa-answer", 1);
+
+    /**
+     * The prompt with graph expansion: v1 plus the {@code via} attribute and one rule explaining it (M5 step 4, owner
+     * decision 2026-12-15), so Experiment B measures one change.
+     */
+    static final PromptRef GRAPH_PROMPT = new PromptRef("qa-answer", 2);
 
     /** The correlation ID's MDC key, set by the shared web filter for every request (OBS-1). */
     static final String CORRELATION_MDC_KEY = "correlationId";
@@ -197,8 +205,8 @@ public class QaService implements QaApi {
         QaProperties.Answer answer = properties.answer();
         AbstentionGate.Thresholds thresholds = properties.abstain().thresholds();
         return new Settings(
-                PROMPT.id(),
-                PROMPT.version(),
+                prompt().id(),
+                prompt().version(),
                 answer.maxOutputTokens(),
                 answer.temperature(),
                 answer.timeout(),
@@ -300,12 +308,13 @@ public class QaService implements QaApi {
 
     private StructuredRequest<QaModelOutput> request(
             long projectId, String question, IndexedRevision revision, List<Evidence> evidence) {
+        PromptRef ref = prompt();
         RenderedPrompt prompt = prompts.render(
-                PROMPT,
+                ref,
                 Map.of(
                         "shortSha", revision.commitSha().substring(0, SHORT_SHA),
                         "question", question,
-                        "evidence", promptEvidence(evidence)));
+                        "evidence", promptEvidence(evidence, ref)));
         QaProperties.Answer budget = properties.answer();
         return new StructuredRequest<>(
                 PURPOSE,
@@ -381,16 +390,31 @@ public class QaService implements QaApi {
         return cited;
     }
 
-    /** The {@code evidence} section of {@code qa-answer.v1}: an empty symbol leaves its attribute out. */
-    private static List<Map<String, Object>> promptEvidence(List<Evidence> evidence) {
+    /** The prompt version follows graph expansion, so the {@code via} labels reach the model exactly when it's on. */
+    private PromptRef prompt() {
+        return retrieval.defaultConfig().graphExpansion().enabled() ? GRAPH_PROMPT : PROMPT;
+    }
+
+    /**
+     * The {@code evidence} section: an empty symbol leaves its attribute out. Only {@code qa-answer.v2} has the {@code
+     * via} attribute, and templates reject values they don't use, so v1 gets none.
+     */
+    static List<Map<String, Object>> promptEvidence(List<Evidence> evidence, PromptRef prompt) {
         return evidence.stream()
-                .map(item -> Map.<String, Object>of(
-                        "id", item.evidenceId(),
-                        "path", item.path(),
-                        "startLine", item.startLine(),
-                        "endLine", item.endLine(),
-                        "symbol", Objects.requireNonNullElse(item.symbol(), ""),
-                        "content", item.content()))
+                .map(item -> {
+                    Map<String, Object> values = new LinkedHashMap<>();
+                    values.put("id", item.evidenceId());
+                    values.put("path", item.path());
+                    values.put("startLine", item.startLine());
+                    values.put("endLine", item.endLine());
+                    values.put("symbol", Objects.requireNonNullElse(item.symbol(), ""));
+                    if (prompt.equals(GRAPH_PROMPT)) {
+                        Via via = item.via();
+                        values.put("via", via == null ? "" : via.label());
+                    }
+                    values.put("content", item.content());
+                    return values;
+                })
                 .toList();
     }
 

@@ -1,9 +1,9 @@
 package com.devmind.indexing.internal.parsing;
 
-import static com.devmind.indexing.internal.domain.EdgeProvenance.HEURISTIC;
-import static com.devmind.indexing.internal.domain.EdgeProvenance.STATIC_NAME_MATCH;
-import static com.devmind.indexing.internal.domain.EdgeProvenance.STATIC_RESOLVED;
-import static com.devmind.indexing.internal.domain.EdgeRelation.OVERRIDES;
+import static com.devmind.indexing.EdgeProvenance.HEURISTIC;
+import static com.devmind.indexing.EdgeProvenance.STATIC_NAME_MATCH;
+import static com.devmind.indexing.EdgeProvenance.STATIC_RESOLVED;
+import static com.devmind.indexing.EdgeRelation.OVERRIDES;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 

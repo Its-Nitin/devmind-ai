@@ -1,10 +1,13 @@
 package com.devmind.retrieval.internal.persistence;
 
 import com.pgvector.PGvector;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -86,6 +89,18 @@ public class RetrievalQueries {
               FROM code_chunk c
               LEFT JOIN code_symbol s ON s.id = c.symbol_id
              WHERE c.id IN (:ids) AND""" + " " + IN_REVISION;
+
+    /** Each symbol's first chunk by line (graph expansion, M5 step 4); a long method has several. */
+    private static final String FIRST_CHUNKS_OF_SYMBOLS = """
+            SELECT DISTINCT ON (c.symbol_id) c.id, c.symbol_id, s.symbol_key, c.start_line, c.end_line, c.header,
+                   c.content,
+                   (SELECT min(rf.path) FROM revision_file rf
+                     WHERE rf.revision_id = :revisionId AND rf.file_blob_id = c.file_blob_id) AS path
+              FROM code_chunk c
+              JOIN code_symbol s ON s.id = c.symbol_id
+             WHERE c.symbol_id IN (:symbolIds) AND""" + " " + IN_REVISION + """
+
+             ORDER BY c.symbol_id, c.start_line, c.id""";
 
     private static final String FILE_CONTENTS = """
             SELECT rf.path, b.content
@@ -224,18 +239,37 @@ public class RetrievalQueries {
                 .sql(CHUNK_DETAILS)
                 .param("revisionId", revisionId)
                 .param("ids", List.copyOf(chunkIds))
-                .query((rs, row) -> new ChunkRow(
-                        rs.getLong("id"),
-                        rs.getString("path"),
-                        rs.getObject("symbol_id", Long.class),
-                        rs.getString("symbol_key"),
-                        rs.getInt("start_line"),
-                        rs.getInt("end_line"),
-                        rs.getString("header"),
-                        rs.getString("content")))
+                .query((rs, row) -> chunkRow(rs))
                 .list()
                 .stream()
                 .collect(Collectors.toMap(ChunkRow::chunkId, chunk -> chunk));
+    }
+
+    /** The first chunk of each of {@code symbolIds} in the revision, by symbol ID; symbols without one are absent. */
+    public Map<Long, ChunkRow> firstChunksOfSymbols(long revisionId, Collection<Long> symbolIds) {
+        if (symbolIds.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc
+                .sql(FIRST_CHUNKS_OF_SYMBOLS)
+                .param("revisionId", revisionId)
+                .param("symbolIds", List.copyOf(symbolIds))
+                .query((rs, row) -> chunkRow(rs))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(chunk -> Objects.requireNonNull(chunk.symbolId()), chunk -> chunk));
+    }
+
+    private static ChunkRow chunkRow(ResultSet rs) throws SQLException {
+        return new ChunkRow(
+                rs.getLong("id"),
+                rs.getString("path"),
+                rs.getObject("symbol_id", Long.class),
+                rs.getString("symbol_key"),
+                rs.getInt("start_line"),
+                rs.getInt("end_line"),
+                rs.getString("header"),
+                rs.getString("content"));
     }
 
     /** The content of the revision's files at {@code paths}, by path. */

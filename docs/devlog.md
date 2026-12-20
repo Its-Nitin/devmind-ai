@@ -970,3 +970,22 @@ Code for tracker step 1 is in; the step isn't ticked yet (see "Still open").
 - Tests: `SymbolGraphTest` (10, on hand-built graphs in Postgres: depth, cycle + shortest path, fan-out exactly at and past the limit, node limit, row limit, interface hop both ways and no sibling hop, no dispatch without `OVERRIDES`, relation and provenance filters with `LLM_INFERRED` excluded by default (AI-12), revision isolation, resolved hops). Two `RevisionControllerTest` cases (callers with paths, and 400/404 bounds). I checked the sibling guard by mutation: removing it fails the interface test.
 - `./mvnw clean verify` green: 884 tests, 2 skipped, 0 Checkstyle violations, coverage met. Gitleaks clean on `backend/src`, `docs` and the generated frontend types.
 - **Still open for the done-when** (owner, local stack): with PetClinic `5180cc9` indexed under `edges-2` (step 1's open runs), call `neighbors?direction=IN&depth=2` on `ClinicServiceImpl#findOwnerById(int)` and confirm it reaches `OwnerRestControllerV1#getOwner` through `ClinicService`.
+
+## 2026-12-20 — M5 (step 4, code): graph expansion in retrieval
+- **Owner decisions (2026-12-20):** a general public `SymbolGraphApi` in `indexing`, reused by step 6, with the edge enums moved to the public package. A nullable `via` on `Evidence` and a `graphExpansion` block on `RetrievalConfig`.
+- **Built:**
+  - The walk now carries each path's seed (`seed_id`).
+  - `SymbolGraph` implements `SymbolGraphApi`.
+  - `RetrievalService` expands the method seeds among the top 5 fused items, 3 neighbors each, callers first, via `CALLS`/`OVERRIDES` at depth 1. `EvidencePacker` packs each neighbor's first chunk right after its seed with a `Via` label, unless an item already covers it.
+  - `qa-answer.v2` = v1 + the `via` attribute + one rule. `QaService` picks v2 exactly when expansion is on, and passes `via` only to v2, since templates reject unused values.
+  - `/retrieve` shows `via`, and the Markdown report's config line shows the expansion settings.
+  - Default stays off.
+- **Found while wiring the experiment:** the retrieval metrics (Recall@k, Full recall@10, MRR) are computed over the fused candidates, so expansion can't move them. Only "In evidence" and the QA metrics can. The plan's "Full-recall@10 matters most" doesn't hold for this experiment. Recorded in the M5 plan, step 4, as an open question for the owner (add a "full in evidence" metric?) before the run.
+- Tests:
+  - `EvidencePackerTest`: placement after the seed with labels; counts against `finalK`; dropped for an unpacked seed or covered lines; a later fused chunk merges into the expansion item and keeps `via`.
+  - `GraphExpansionTest`: an indexed caller → seed → callee chain gives `E1` seed, `CALLS E1`, `CALLED_BY E1`; nothing while off.
+  - `SymbolGraphTest`: public API seeds and hops, depth capped.
+  - `ClasspathPromptRegistryTest`: v2 differs from v1 only by the rule, `via` only on expanded items.
+  - `QaServiceEvidenceTest`: `via` reaches v2 only.
+- `./mvnw clean verify` green: 894 tests, 2 skipped, 0 Checkstyle violations, coverage met. Gitleaks clean.
+- **Still open (owner):** Experiment B on the dev split (commands in the M5 plan, step 4), `evaluation/reports/experiment-b.md`, and the default. Depends on step 1's PetClinic re-index under `edges-2`.

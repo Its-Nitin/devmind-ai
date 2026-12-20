@@ -1,21 +1,24 @@
 package com.devmind.indexing.internal.application;
 
-import static com.devmind.indexing.internal.domain.EdgeProvenance.HEURISTIC;
-import static com.devmind.indexing.internal.domain.EdgeProvenance.LLM_INFERRED;
-import static com.devmind.indexing.internal.domain.EdgeProvenance.STATIC_NAME_MATCH;
-import static com.devmind.indexing.internal.domain.EdgeProvenance.STATIC_RESOLVED;
-import static com.devmind.indexing.internal.domain.EdgeRelation.CALLS;
-import static com.devmind.indexing.internal.domain.EdgeRelation.OVERRIDES;
-import static com.devmind.indexing.internal.domain.EdgeRelation.REFERENCES;
-import static com.devmind.indexing.internal.domain.GraphDirection.IN;
-import static com.devmind.indexing.internal.domain.GraphDirection.OUT;
+import static com.devmind.indexing.EdgeProvenance.HEURISTIC;
+import static com.devmind.indexing.EdgeProvenance.LLM_INFERRED;
+import static com.devmind.indexing.EdgeProvenance.STATIC_NAME_MATCH;
+import static com.devmind.indexing.EdgeProvenance.STATIC_RESOLVED;
+import static com.devmind.indexing.EdgeRelation.CALLS;
+import static com.devmind.indexing.EdgeRelation.OVERRIDES;
+import static com.devmind.indexing.EdgeRelation.REFERENCES;
+import static com.devmind.indexing.GraphDirection.IN;
+import static com.devmind.indexing.GraphDirection.OUT;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.devmind.indexing.EdgeProvenance;
+import com.devmind.indexing.EdgeRelation;
+import com.devmind.indexing.GraphDirection;
+import com.devmind.indexing.SymbolGraphApi.GraphHop;
+import com.devmind.indexing.SymbolGraphApi.GraphNode;
+import com.devmind.indexing.SymbolGraphApi.GraphTraversal;
 import com.devmind.indexing.internal.application.SymbolGraph.Neighborhood;
-import com.devmind.indexing.internal.domain.EdgeProvenance;
-import com.devmind.indexing.internal.domain.EdgeRelation;
-import com.devmind.indexing.internal.domain.GraphDirection;
 import com.devmind.indexing.internal.domain.Traversal;
 import com.devmind.indexing.internal.domain.Traversal.Reached;
 import com.devmind.indexing.internal.domain.TraversalLimits;
@@ -240,6 +243,27 @@ class SymbolGraphTest {
 
         // Then
         assertThat(reached(traversal)).containsExactly(tuple("a", 1));
+    }
+
+    @Test
+    void thePublicApiNamesTheSeedOfEachNodeAndItsHopsByInternalId() {
+        // Given: two seeds, each with a caller
+        edge("c1", "s1", CALLS);
+        edge("c2", "s2", CALLS);
+        edge("Impl#find", "s2", OVERRIDES, HEURISTIC);
+
+        // When
+        GraphTraversal traversal =
+                graph.traverse(revisionId, Set.of(id("s1"), id("s2")), IN, Set.of(), 9); // depth capped at 3
+
+        // Then
+        assertThat(traversal.reached())
+                .extracting(node -> nameOf(node.symbolId()), node -> nameOf(node.seedId()), GraphNode::depth)
+                .containsExactly(tuple("c1", "s1", 1), tuple("c2", "s2", 1), tuple("Impl#find", "s2", 1));
+        assertThat(traversal.reached().getLast().path())
+                .singleElement()
+                .isEqualTo(new GraphHop(id("Impl#find"), id("s2"), OVERRIDES, HEURISTIC, 1));
+        assertThat(traversal.truncated()).isFalse();
     }
 
     @Test

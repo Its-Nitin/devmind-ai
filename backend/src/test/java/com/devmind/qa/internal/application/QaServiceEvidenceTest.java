@@ -8,6 +8,7 @@ import com.devmind.retrieval.RetrievalResult;
 import com.devmind.retrieval.RetrieverName;
 import com.devmind.retrieval.RetrieverRun;
 import com.devmind.retrieval.RetrieverRun.Status;
+import com.devmind.retrieval.Via;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -56,6 +57,34 @@ class QaServiceEvidenceTest {
                 .containsExactly(
                         "The vector search failed, so the evidence may be incomplete.",
                         "The symbol search timed out, so the evidence may be incomplete.");
+    }
+
+    @Test
+    void passesViaLabelsOnlyToThePromptThatHasThem() {
+        // Given: E1 from the fused ranking, E2 added by graph expansion
+        Evidence seed = evidence("E1", "A.java", "p.A#run()");
+        Evidence caller = new Evidence(
+                "E2",
+                List.of(2L),
+                "B.java",
+                "p.B#go()",
+                1,
+                5,
+                "header",
+                "content",
+                0,
+                Map.of(),
+                null,
+                false,
+                new Via(Via.Relation.CALLS, "E1"));
+
+        // When
+        List<Map<String, Object>> v1 = QaService.promptEvidence(List.of(seed, caller), QaService.PROMPT);
+        List<Map<String, Object>> v2 = QaService.promptEvidence(List.of(seed, caller), QaService.GRAPH_PROMPT);
+
+        // Then
+        assertThat(v1).allSatisfy(item -> assertThat(item).doesNotContainKey("via"));
+        assertThat(v2).extracting(item -> item.get("via")).containsExactly("", "CALLS E1");
     }
 
     private static Evidence evidence(String id, String path, @Nullable String symbol) {

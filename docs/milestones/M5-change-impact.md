@@ -194,6 +194,15 @@ Tests:
 
 **Done when:** `experiment-b.md` is committed and the default chosen.
 
+**As built (2026-12-20, code only; the experiment is the owner's run):**
+- **Owner decisions, 2026-12-20:** a general public **`SymbolGraphApi`** in `indexing` (`traverse(revisionId, seeds, direction, relations, depth)` returning nodes with their seed and hops; `EdgeRelation`, `EdgeProvenance` and `GraphDirection` moved to the public package), which step 6 reuses. `Evidence` gets a nullable **`via`** (`Via(relation, evidenceId)`), and `RetrievalConfig` gets a **`graphExpansion {enabled, seeds, maxPerSeed}`** block, which reports record.
+- Seeds are the methods and constructors among the top `seeds` (5) fused items. Each one adds up to `maxPerSeed` (3) neighbors, callers before callees, through `CALLS` and `OVERRIDES` at depth 1. A neighbor's first chunk goes right after its seed, unless an item already covers it or the seed wasn't packed. Expansion items **count against `finalK` and the budget**, so they can push out lower fused items. That trade-off is what the experiment measures.
+- The labels are `CALLS`, `CALLED_BY`, `OVERRIDES` and `OVERRIDDEN_BY` plus the seed's ID, e.g. `via="CALLED_BY E2"`.
+- **The prompt version follows the config:** `qa-answer.v2` when expansion is on, v1 when it's off. v1 renders byte for byte as before (the snapshot test passes), so the `hybrid` side replays from the M4 cache.
+- Default: `devmind.retrieval.graph-expansion.enabled: false` until the experiment decides.
+- **Metric caveat for the run:** Recall@k, Full recall@10 and MRR rank the *fused candidates*, which expansion doesn't change. Only the report's **"In evidence"** column (expected items found in the packed evidence) and the QA metrics can move. Experiment B should compare those. Whether to add a "full in evidence" metric is an open question for the owner, before the run.
+- **Run (owner):** same as the M4 QA eval with `--devmind.evaluation.mode=qa --devmind.evaluation.split=dev`. `hybrid` is the current defaults (`--devmind.evaluation.config-name=hybrid-qa`, cache replay). `hybrid-graph` adds `--devmind.retrieval.graph-expansion.enabled=true --devmind.evaluation.config-name=hybrid-graph-qa` (new model calls, about 2 h). Add a retrieval-mode run per config for the "In evidence" numbers.
+
 ## Step 5 — Diff → changed symbols (3 h) · `impact` module
 
 1. **Revisions:** an analysis needs both base and head READY, in the same project. `ImpactApi.startAnalysis` refuses otherwise (409 `revision-not-ready`, or 404 for a ref the project doesn't have). It never starts indexing (owner decision, 2026-12-15).

@@ -1,15 +1,15 @@
 package com.devmind.indexing.internal.parsing;
 
-import static com.devmind.indexing.internal.domain.EdgeProvenance.STATIC_NAME_MATCH;
-import static com.devmind.indexing.internal.domain.EdgeProvenance.STATIC_RESOLVED;
-import static com.devmind.indexing.internal.domain.EdgeRelation.CALLS;
-import static com.devmind.indexing.internal.domain.EdgeRelation.EXTENDS;
-import static com.devmind.indexing.internal.domain.EdgeRelation.IMPLEMENTS;
-import static com.devmind.indexing.internal.domain.EdgeRelation.IMPORTS;
-import static com.devmind.indexing.internal.domain.EdgeRelation.REFERENCES;
+import static com.devmind.indexing.EdgeProvenance.STATIC_NAME_MATCH;
+import static com.devmind.indexing.EdgeProvenance.STATIC_RESOLVED;
+import static com.devmind.indexing.EdgeRelation.CALLS;
+import static com.devmind.indexing.EdgeRelation.EXTENDS;
+import static com.devmind.indexing.EdgeRelation.IMPLEMENTS;
+import static com.devmind.indexing.EdgeRelation.IMPORTS;
+import static com.devmind.indexing.EdgeRelation.REFERENCES;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.devmind.indexing.internal.domain.EdgeRelation;
+import com.devmind.indexing.EdgeRelation;
 import com.devmind.indexing.internal.domain.EdgeResolver.EdgeResolution;
 import com.devmind.indexing.internal.domain.EdgeResolver.Source;
 import com.devmind.indexing.internal.domain.EdgeStats;

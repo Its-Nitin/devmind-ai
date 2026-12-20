@@ -1,8 +1,9 @@
 package com.devmind.indexing.internal.application;
 
-import com.devmind.indexing.internal.domain.EdgeProvenance;
-import com.devmind.indexing.internal.domain.EdgeRelation;
-import com.devmind.indexing.internal.domain.GraphDirection;
+import com.devmind.indexing.EdgeProvenance;
+import com.devmind.indexing.EdgeRelation;
+import com.devmind.indexing.GraphDirection;
+import com.devmind.indexing.SymbolGraphApi;
 import com.devmind.indexing.internal.domain.Traversal;
 import com.devmind.indexing.internal.domain.Traversal.Reached;
 import com.devmind.indexing.internal.domain.TraversalLimits;
@@ -20,13 +21,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Bounded traversal of a revision's symbol graph (M5 step 3). Takes internal revision and symbol IDs and checks no
- * access: callers have authorized the project (SEC-1) and resolved the revision (DB-7) first. Impact analysis (step 6)
- * and graph expansion in retrieval (step 4) will reach it through the module's public API; the edges are indexing's
- * tables, so the traversal lives here.
+ * Bounded traversal of a revision's symbol graph (M5 step 3), and {@link SymbolGraphApi} for the other modules (step
+ * 4). Takes internal revision and symbol IDs and checks no access: callers have authorized the project (SEC-1) and
+ * resolved the revision (DB-7) first. The edges are indexing's tables, so the traversal lives here.
  */
 @Service
-public class SymbolGraph {
+public class SymbolGraph implements SymbolGraphApi {
 
     private final GraphQueries queries;
     private final GraphProperties properties;
@@ -68,6 +68,49 @@ public class SymbolGraph {
         return properties.limits();
     }
 
+    /** The configured bounds with {@code depth} (capped at the maximum) and {@code relations} (empty: the default). */
+    TraversalLimits limits(int depth, Set<EdgeRelation> relations) {
+        if (depth < 1) {
+            throw new IllegalArgumentException("A walk goes at least one hop.");
+        }
+        TraversalLimits defaults = defaultLimits();
+        return defaults.with(
+                Math.min(depth, defaults.maxDepth()), relations.isEmpty() ? defaults.relations() : relations);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public GraphTraversal traverse(
+            long revisionId,
+            Set<Long> seedSymbolIds,
+            GraphDirection direction,
+            Set<EdgeRelation> relations,
+            int depth) {
+        Traversal traversal = traverse(revisionId, seedSymbolIds, direction, limits(depth, relations));
+        Set<Long> edgeIds = new HashSet<>();
+        traversal.reached().forEach(node -> edgeIds.addAll(node.edgePath()));
+        Map<Long, EdgeRow> edges = queries.edges(revisionId, edgeIds);
+        return new GraphTraversal(
+                traversal.reached().stream()
+                        .map(node -> new GraphNode(
+                                node.symbolId(),
+                                node.seedId(),
+                                node.depth(),
+                                node.edgePath().stream()
+                                        .map(edgeId -> {
+                                            EdgeRow edge = require(edges, edgeId);
+                                            return new GraphHop(
+                                                    edge.sourceId(),
+                                                    edge.targetId(),
+                                                    edge.relation(),
+                                                    edge.provenance(),
+                                                    edge.line());
+                                        })
+                                        .toList()))
+                        .toList(),
+                traversal.truncated());
+    }
+
     /**
      * Walks the revision's edges from {@code seedIds}.
      *
@@ -87,7 +130,7 @@ public class SymbolGraph {
                 overflowing.add(row.parentId());
             } else if (!seedIds.contains(row.symbolId())) {
                 if (reached.size() < limits.maxNodes()) {
-                    reached.add(new Reached(row.symbolId(), row.depth(), row.edgePath()));
+                    reached.add(new Reached(row.symbolId(), row.seedId(), row.depth(), row.edgePath()));
                 } else {
                     nodesCut = true;
                 }

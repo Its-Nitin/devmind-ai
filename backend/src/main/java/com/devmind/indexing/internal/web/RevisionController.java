@@ -1,10 +1,10 @@
 package com.devmind.indexing.internal.web;
 
 import com.devmind.identity.CurrentUser;
+import com.devmind.indexing.EdgeRelation;
+import com.devmind.indexing.GraphDirection;
 import com.devmind.indexing.SymbolKind;
 import com.devmind.indexing.internal.application.RevisionReadService;
-import com.devmind.indexing.internal.domain.EdgeRelation;
-import com.devmind.indexing.internal.domain.GraphDirection;
 import com.devmind.indexing.internal.web.RevisionResponses.DirectoryResponse;
 import com.devmind.indexing.internal.web.RevisionResponses.FileSliceResponse;
 import com.devmind.indexing.internal.web.RevisionResponses.NeighborsResponse;

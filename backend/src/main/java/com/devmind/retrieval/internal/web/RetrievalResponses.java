@@ -45,6 +45,7 @@ final class RetrievalResponses {
      * @param contentTruncated whether {@code content} was cut to that many lines
      * @param ranks the best rank each retriever gave its chunks, by retriever
      * @param bestVectorSimilarity the best cosine similarity of its chunks, if the vector retriever returned one
+     * @param via why graph expansion added it, e.g. {@code CALLED_BY E2}; null for an item from the fused ranking
      */
     record EvidenceResponse(
             String evidenceId,
@@ -58,7 +59,8 @@ final class RetrievalResponses {
             double fusedScore,
             Map<RetrieverName, Integer> ranks,
             @Nullable Double bestVectorSimilarity,
-            boolean exactSymbolHit) {
+            boolean exactSymbolHit,
+            @Nullable String via) {
 
         static EvidenceResponse of(Evidence evidence) {
             String[] lines = LINE_BREAK.split(evidence.content(), -1);
@@ -75,7 +77,8 @@ final class RetrievalResponses {
                     evidence.fusedScore(),
                     evidence.ranks(),
                     evidence.bestVectorSimilarity(),
-                    evidence.exactSymbolHit());
+                    evidence.exactSymbolHit(),
+                    evidence.via() == null ? null : evidence.via().label());
         }
     }
 

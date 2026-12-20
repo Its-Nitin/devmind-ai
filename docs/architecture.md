@@ -81,9 +81,9 @@ flowchart TB
 | `project` | Projects, ownership, **`ProjectAccessPolicy`** | `ProjectApi`, `ProjectAccessPolicy`, `ProjectId` |
 | `job` | Job table, worker, leases, retries, progress; job reads resolve to their project's `ProjectAccessPolicy` check (ADR-0010) | `JobApi`, `JobHandler` SPI (`JobContext`, `JobOutcome`), `JobId`, `JobView` |
 | `ingestion` | Clone/read sources, path validation, filtering, normalization, secret scan | `SourceSnapshotProvider` (`ProjectSource` → `SnapshotOutcome` = `Opened(SourceSnapshot)` \| `Failed(SourceProblem)`), `SourceFile`, `SnapshotStats`; `IngestionPipeline` (`FileOutcome` = `Kept(NormalizedFile)` \| `Excluded(ExclusionReason)`), `IngestionStats` |
-| `indexing` | Revisions, blobs, symbols, chunks, edges and their bounded traversal (M5 step 3: `retrieval` and `impact` both need it, and `retrieval` can't depend on `impact`), embedding orchestration | `IndexingApi`, `CodeParser` SPI (`ParsedFile`, `ParsedSymbol`, `SymbolKind`, `ParseStatus`), `RevisionReadyEvent`, read models |
+| `indexing` | Revisions, blobs, symbols, chunks, edges and their bounded traversal (M5 step 3: `retrieval` and `impact` both need it, and `retrieval` can't depend on `impact`), embedding orchestration | `IndexingApi`, `CodeParser` SPI (`ParsedFile`, `ParsedSymbol`, `SymbolKind`, `ParseStatus`), `RevisionReadyEvent`, read models, `SymbolGraphApi` (`GraphTraversal`, `GraphNode`, `GraphHop`, `EdgeRelation`, `EdgeProvenance`, `GraphDirection`; M5 step 4) |
 | `ai` | Model ports, adapters, prompt registry, `llm_call` audit | `ChatModelPort`, `EmbeddingPort`, `PromptRegistry` |
-| `retrieval` | Lexical/vector/symbol retrievers, fusion, graph expansion | `RetrievalApi`, `Evidence`, `RetrievalConfig` |
+| `retrieval` | Lexical/vector/symbol retrievers, fusion, graph expansion | `RetrievalApi`, `Evidence` (with `Via`, M5 step 4), `RetrievalConfig` (with `GraphExpansion`) |
 | `qa` | Chat use case, citation validation, conversations | `QaApi` |
 | `impact` | Diffing, changed symbols, impact traversal (over `indexing`'s graph), test recommendation, findings | `ImpactApi` |
 | `evaluation` | Dataset loading, runners, metrics, reports | `EvaluationRunner` (profile `eval` only) |
@@ -243,7 +243,7 @@ flowchart LR
 ```
 
 - **Intent** is rule-based first (identifier detection, keywords such as "who calls", "where is", "test"). An LLM classifier is only added if evaluation shows the rules fail.
-- **Graph expansion** adds callers/callees of the top seeds, labelled `via=CALLS(E2)`, so the model sees how evidence relates.
+- **Graph expansion** adds the direct callers/callees (`CALLS`, `OVERRIDES`) of the method seeds among the top fused items, each packed right after its seed and labelled `via="CALLS E2"` (or `CALLED_BY`, `OVERRIDES`, `OVERRIDDEN_BY`), so the model sees how evidence relates. Expansion items count against `finalK` and the token budget. `qa-answer.v2` carries the label; v1 is used while expansion is off.
 
 ## 7. Retrieval details
 

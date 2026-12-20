@@ -2083,6 +2083,9 @@
           },
           "symbol" : {
             "type" : [ "string", "null" ]
+          },
+          "via" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "content", "contentTruncated", "endLine", "evidenceId", "exactSymbolHit", "fusedScore", "header", "path", "ranks", "startLine" ]

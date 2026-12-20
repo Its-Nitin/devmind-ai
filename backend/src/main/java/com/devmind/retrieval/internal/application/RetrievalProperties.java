@@ -38,7 +38,8 @@ record RetrievalProperties(
 
         @Valid @NotNull Lexical lexical,
         @Valid @NotNull Vector vector,
-        @Valid @NotNull Symbol symbol) {
+        @Valid @NotNull Symbol symbol,
+        @Valid @NotNull GraphExpansion graphExpansion) {
 
     record Lexical(
             boolean orFallback,
@@ -52,6 +53,11 @@ record RetrievalProperties(
             @DecimalMin("0.0") @DecimalMax("1.0") double similarityThreshold,
             @Min(1) @Max(20) int shortQueryWords,
             @Min(1) @Max(32) int maxTerms) {}
+
+    record GraphExpansion(
+            boolean enabled,
+            @Min(1) @Max(20) int seeds,
+            @Min(1) @Max(10) int maxPerSeed) {}
 
     RetrievalConfig toConfig() {
         return new RetrievalConfig(
@@ -67,6 +73,8 @@ record RetrievalProperties(
                         lexical.orStopWords(),
                         lexical.rankNormalization()),
                 new RetrievalConfig.Vector(vector.efSearch(), vector.iterativeScan()),
-                new RetrievalConfig.Symbol(symbol.similarityThreshold(), symbol.shortQueryWords(), symbol.maxTerms()));
+                new RetrievalConfig.Symbol(symbol.similarityThreshold(), symbol.shortQueryWords(), symbol.maxTerms()),
+                new RetrievalConfig.GraphExpansion(
+                        graphExpansion.enabled(), graphExpansion.seeds(), graphExpansion.maxPerSeed()));
     }
 }

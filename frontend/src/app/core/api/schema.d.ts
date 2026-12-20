@@ -457,6 +457,7 @@ export interface components {
       /** Format: int32 */
       startLine: number;
       symbol?: string | null;
+      via?: string | null;
     };
     FieldViolation: {
       field: string;

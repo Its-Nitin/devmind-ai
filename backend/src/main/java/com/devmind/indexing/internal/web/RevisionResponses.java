@@ -1,5 +1,8 @@
 package com.devmind.indexing.internal.web;
 
+import com.devmind.indexing.EdgeProvenance;
+import com.devmind.indexing.EdgeRelation;
+import com.devmind.indexing.GraphDirection;
 import com.devmind.indexing.SymbolKind;
 import com.devmind.indexing.internal.application.RevisionReadService.DirectoryListing;
 import com.devmind.indexing.internal.application.RevisionReadService.NeighborsView;
@@ -8,9 +11,6 @@ import com.devmind.indexing.internal.application.RevisionReadService.SymbolSearc
 import com.devmind.indexing.internal.application.RevisionReadService.SymbolView;
 import com.devmind.indexing.internal.application.SymbolGraph.Hop;
 import com.devmind.indexing.internal.application.SymbolGraph.Neighbor;
-import com.devmind.indexing.internal.domain.EdgeProvenance;
-import com.devmind.indexing.internal.domain.EdgeRelation;
-import com.devmind.indexing.internal.domain.GraphDirection;
 import com.devmind.indexing.internal.domain.RevisionStats;
 import com.devmind.indexing.internal.persistence.RevisionReadRows.DirectoryEntry;
 import com.devmind.indexing.internal.persistence.RevisionReadRows.RevisionRow;

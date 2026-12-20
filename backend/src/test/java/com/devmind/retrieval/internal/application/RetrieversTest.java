@@ -263,7 +263,8 @@ class RetrieversTest {
                         config.lexical().orStopWords(),
                         config.lexical().rankNormalization()),
                 config.vector(),
-                config.symbol());
+                config.symbol(),
+                config.graphExpansion());
     }
 
     private static List<Long> ids(RetrieverHits hits) {

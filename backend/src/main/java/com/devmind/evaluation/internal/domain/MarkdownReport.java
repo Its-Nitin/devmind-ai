@@ -88,7 +88,11 @@ public final class MarkdownReport {
                 + config.vector().iterativeScan().name().toLowerCase(Locale.ROOT) + " · symbol similarity "
                 + config.symbol().similarityThreshold() + " · short query "
                 + config.symbol().shortQueryWords()
-                + " words · " + config.symbol().maxTerms() + " symbol terms";
+                + " words · " + config.symbol().maxTerms() + " symbol terms · graph expansion "
+                + (config.graphExpansion().enabled()
+                        ? config.graphExpansion().seeds() + " seeds × "
+                                + config.graphExpansion().maxPerSeed()
+                        : "off");
     }
 
     private static void summary(StringBuilder md, Summary summary) {

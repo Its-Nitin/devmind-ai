@@ -102,6 +102,10 @@ devmind:
       similarity-threshold: 0.4 # pg_trgm, as the symbol search API (M2)
       short-query-words: 3
       max-terms: 8
+    graph-expansion: # M5 step 4: callers and callees of the top seeds, labelled via=; Experiment B sets the default
+      enabled: false
+      seeds: 5 # of the best fused items, those that are methods or constructors
+      max-per-seed: 3 # callers first, then callees
 
 server:
   error:

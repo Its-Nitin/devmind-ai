@@ -22,10 +22,11 @@ public record Traversal(List<Reached> reached, Set<Long> fanOutTruncated, boolea
      * A symbol reached from a seed.
      *
      * @param symbolId internal {@code code_symbol.id}
-     * @param depth hops from the nearest seed, at least 1
+     * @param seedId the seed its path starts at
+     * @param depth hops from that seed, the nearest one, at least 1
      * @param edgePath the {@code symbol_edge} IDs of the path from that seed, in walking order
      */
-    public record Reached(long symbolId, int depth, List<Long> edgePath) {
+    public record Reached(long symbolId, long seedId, int depth, List<Long> edgePath) {
 
         public Reached {
             edgePath = List.copyOf(edgePath);

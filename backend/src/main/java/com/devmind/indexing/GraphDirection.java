@@ -1,4 +1,4 @@
-package com.devmind.indexing.internal.domain;
+package com.devmind.indexing;
 
 /**
  * Which way a graph traversal follows {@code symbol_edge} rows (M5 step 3). {@code OVERRIDES} edges are followed both

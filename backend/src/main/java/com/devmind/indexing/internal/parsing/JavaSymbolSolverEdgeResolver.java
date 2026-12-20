@@ -1,7 +1,7 @@
 package com.devmind.indexing.internal.parsing;
 
-import com.devmind.indexing.internal.domain.EdgeProvenance;
-import com.devmind.indexing.internal.domain.EdgeRelation;
+import com.devmind.indexing.EdgeProvenance;
+import com.devmind.indexing.EdgeRelation;
 import com.devmind.indexing.internal.domain.EdgeResolver;
 import com.devmind.indexing.internal.domain.EdgeStats;
 import com.devmind.indexing.internal.domain.ResolvedEdge;

@@ -37,7 +37,8 @@ class ParallelRetrievalTest {
             Duration.ofSeconds(5),
             new RetrievalConfig.Lexical(true, 10, List.of(), 0),
             new RetrievalConfig.Vector(100, RetrievalConfig.IterativeScan.RELAXED_ORDER),
-            new RetrievalConfig.Symbol(0.4, 3, 8));
+            new RetrievalConfig.Symbol(0.4, 3, 8),
+            RetrievalConfig.GraphExpansion.OFF);
 
     @Test
     void runsEveryEnabledRetrieverAndReportsThemInRetrieverOrder() {
@@ -163,7 +164,8 @@ class ParallelRetrievalTest {
                 Duration.ofMillis(200),
                 CONFIG.lexical(),
                 CONFIG.vector(),
-                CONFIG.symbol());
+                CONFIG.symbol(),
+                CONFIG.graphExpansion());
 
         // When
         long started = System.nanoTime();

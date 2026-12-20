@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
  * @param lexical full-text search settings
  * @param vector nearest-neighbour search settings
  * @param symbol symbol-name match settings
+ * @param graphExpansion callers and callees added after the top seeds (M5 step 4; Experiment B decides the default)
  */
 public record RetrievalConfig(
         Set<RetrieverName> retrievers,
@@ -32,7 +33,8 @@ public record RetrievalConfig(
         Duration retrieverTimeout,
         Lexical lexical,
         Vector vector,
-        Symbol symbol) {
+        Symbol symbol,
+        GraphExpansion graphExpansion) {
 
     /**
      * @throws IllegalArgumentException if no retriever is enabled, or a number or the timeout isn't positive
@@ -44,6 +46,7 @@ public record RetrievalConfig(
         Objects.requireNonNull(lexical, "lexical");
         Objects.requireNonNull(vector, "vector");
         Objects.requireNonNull(symbol, "symbol");
+        Objects.requireNonNull(graphExpansion, "graphExpansion");
         if (retrievers.isEmpty()) {
             throw new IllegalArgumentException("at least one retriever must be enabled");
         }
@@ -68,7 +71,23 @@ public record RetrievalConfig(
                 retrieverTimeout,
                 lexical,
                 vector,
-                symbol);
+                symbol,
+                graphExpansion);
+    }
+
+    /** Returns this config with {@code expansion} as its graph expansion settings. */
+    public RetrievalConfig withGraphExpansion(GraphExpansion expansion) {
+        return new RetrievalConfig(
+                retrievers,
+                topNPerRetriever,
+                rrfK,
+                finalK,
+                contextBudgetTokens,
+                retrieverTimeout,
+                lexical,
+                vector,
+                symbol,
+                expansion);
     }
 
     /**
@@ -121,6 +140,28 @@ public record RetrievalConfig(
         public Vector {
             Objects.requireNonNull(iterativeScan, "iterativeScan");
             requirePositive(efSearch, "efSearch");
+        }
+    }
+
+    /**
+     * Graph expansion (M5 step 4, architecture §6): after fusion, each of the top {@code seeds} fused items that is a
+     * method or constructor gets its direct callers and callees (through {@code CALLS} and {@code OVERRIDES}) packed
+     * right after it, labelled with how they relate ({@link Via}). Expansion items count against {@code finalK} and
+     * the token budget like any other item.
+     *
+     * @param enabled whether expansion runs
+     * @param seeds how many of the best fused items may seed it
+     * @param maxPerSeed neighbors added per seed at most, callers before callees
+     */
+    public record GraphExpansion(boolean enabled, int seeds, int maxPerSeed) {
+
+        /** Expansion off, as in M3 and M4. */
+        public static final GraphExpansion OFF = new GraphExpansion(false, 5, 3);
+
+        /** @throws IllegalArgumentException if a count isn't positive */
+        public GraphExpansion {
+            requirePositive(seeds, "seeds");
+            requirePositive(maxPerSeed, "maxPerSeed");
         }
     }
 

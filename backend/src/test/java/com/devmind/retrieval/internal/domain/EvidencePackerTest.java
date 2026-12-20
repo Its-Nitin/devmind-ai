@@ -6,9 +6,12 @@ import static com.devmind.retrieval.RetrieverName.VECTOR;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.devmind.retrieval.Evidence;
 import com.devmind.retrieval.RetrieverName;
+import com.devmind.retrieval.Via;
+import com.devmind.retrieval.internal.domain.EvidencePacker.Expansion;
 import com.devmind.retrieval.internal.domain.EvidencePacker.Packed;
 import com.devmind.retrieval.internal.domain.EvidencePacker.Signals;
 import com.devmind.retrieval.internal.domain.RrfFusion.Fused;
@@ -234,6 +237,102 @@ class EvidencePackerTest {
                         NO_SIGNALS,
                         12,
                         10_000));
+    }
+
+    @Test
+    void packsExpansionsRightAfterTheirSeedWithAViaLabel() {
+        // Given: seed a, then b; a has a caller c and a callee d
+        ChunkDetail a = chunk(1, "A.java", 10L, 1, 3);
+        ChunkDetail b = chunk(2, "B.java", 20L, 1, 3);
+        ChunkDetail c = chunk(3, "C.java", 30L, 1, 3);
+        ChunkDetail d = chunk(4, "D.java", 40L, 1, 3);
+
+        // When
+        Packed packed = EvidencePacker.pack(
+                fused(Map.of(LEXICAL, 1), a, Map.of(LEXICAL, 2), b),
+                details(a, b),
+                Map.of(),
+                NO_SIGNALS,
+                List.of(new Expansion(1, c, Via.Relation.CALLS), new Expansion(1, d, Via.Relation.CALLED_BY)),
+                12,
+                10_000);
+
+        // Then
+        assertThat(packed.evidence())
+                .extracting(
+                        Evidence::evidenceId,
+                        Evidence::path,
+                        item -> item.via() == null ? "" : item.via().label())
+                .containsExactly(
+                        tuple("E1", "A.java", ""),
+                        tuple("E2", "C.java", "CALLS E1"),
+                        tuple("E3", "D.java", "CALLED_BY E1"),
+                        tuple("E4", "B.java", ""));
+        assertThat(packed.evidence().get(1).ranks()).isEmpty();
+        assertThat(packed.evidence().get(1).fusedScore()).isZero();
+    }
+
+    @Test
+    void expansionsCountAgainstFinalKAndDisplaceLaterFusedItems() {
+        ChunkDetail a = chunk(1, "A.java", 10L, 1, 3);
+        ChunkDetail b = chunk(2, "B.java", 20L, 1, 3);
+        ChunkDetail c = chunk(3, "C.java", 30L, 1, 3);
+
+        Packed packed = EvidencePacker.pack(
+                fused(Map.of(LEXICAL, 1), a, Map.of(LEXICAL, 2), b),
+                details(a, b),
+                Map.of(),
+                NO_SIGNALS,
+                List.of(new Expansion(1, c, Via.Relation.CALLS)),
+                2,
+                10_000);
+
+        assertThat(packed.evidence()).extracting(Evidence::path).containsExactly("A.java", "C.java");
+    }
+
+    @Test
+    void dropsExpansionsOfAnUnpackedSeedAndOnesAlreadyCovered() {
+        // Given: seed big is over the budget, so its expansion c is dropped; b's expansion overlaps b
+        ChunkDetail big = chunk(1, "A.java", 10L, 1, 30);
+        ChunkDetail b = chunk(2, "B.java", 20L, 1, 3);
+        ChunkDetail bAgain = chunk(5, "B.java", 20L, 2, 3);
+        ChunkDetail c = chunk(3, "C.java", 30L, 1, 3);
+        int budget = EvidencePacker.estimate(b.header(), b.content()) * 2;
+
+        Packed packed = EvidencePacker.pack(
+                fused(Map.of(LEXICAL, 1), big, Map.of(LEXICAL, 2), b),
+                details(big, b),
+                Map.of(),
+                NO_SIGNALS,
+                List.of(new Expansion(1, c, Via.Relation.CALLS), new Expansion(2, bAgain, Via.Relation.CALLS)),
+                12,
+                budget);
+
+        assertThat(packed.evidence()).extracting(Evidence::path).containsExactly("B.java");
+    }
+
+    @Test
+    void aLaterFusedChunkOfAnExpandedSymbolMergesIntoTheExpansionItem() {
+        // Given: c is added as a's caller, then ranked by the fused list too
+        ChunkDetail a = chunk(1, "A.java", 10L, 1, 3);
+        ChunkDetail c = chunk(3, "A.java", 30L, 10, 12);
+        ChunkDetail cLater = chunk(4, "A.java", 30L, 12, 14);
+
+        Packed packed = EvidencePacker.pack(
+                fused(Map.of(LEXICAL, 1), a, Map.of(VECTOR, 1), cLater),
+                details(a, cLater),
+                Map.of("A.java", FILE),
+                NO_SIGNALS,
+                List.of(new Expansion(1, c, Via.Relation.CALLS)),
+                12,
+                10_000);
+
+        assertThat(packed.evidence()).hasSize(2);
+        Evidence merged = packed.evidence().get(1);
+        assertThat(merged.startLine()).isEqualTo(10);
+        assertThat(merged.endLine()).isEqualTo(14);
+        assertThat(merged.ranks()).containsExactly(entry(VECTOR, 1));
+        assertThat(merged.via()).isEqualTo(new Via(Via.Relation.CALLS, "E1"));
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.devmind.indexing.internal.domain;
 
+import com.devmind.indexing.EdgeProvenance;
+import com.devmind.indexing.EdgeRelation;
 import org.jspecify.annotations.Nullable;
 
 /**

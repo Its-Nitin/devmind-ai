@@ -1,8 +1,8 @@
 package com.devmind.indexing.internal.persistence;
 
-import com.devmind.indexing.internal.domain.EdgeProvenance;
-import com.devmind.indexing.internal.domain.EdgeRelation;
-import com.devmind.indexing.internal.domain.GraphDirection;
+import com.devmind.indexing.EdgeProvenance;
+import com.devmind.indexing.EdgeRelation;
+import com.devmind.indexing.GraphDirection;
 import com.devmind.indexing.internal.domain.TraversalLimits;
 import com.devmind.indexing.internal.persistence.RevisionReadRows.SymbolSummary;
 import java.sql.Array;
@@ -50,6 +50,7 @@ public class GraphQueries {
     /**
      * A row of the walk: a symbol by its shortest path, or an overflow marker.
      *
+     * @param seedId the seed the path starts at
      * @param parentId the symbol the last hop came from
      * @param overflow true for the one row past {@code maxFanOut} that marks {@code parentId} as truncated; its
      *     symbol isn't part of the result
@@ -57,7 +58,8 @@ public class GraphQueries {
      * @param walked rows the walk produced past the seeds, cycles left out. At most {@code maxRows + 1} are read, and
      *     the extra one only tells that the walk was cut, so a cut walk can return one symbol more than the limit
      */
-    public record WalkRow(long symbolId, long parentId, int depth, boolean overflow, List<Long> edgePath, long walked) {
+    public record WalkRow(
+            long symbolId, long seedId, long parentId, int depth, boolean overflow, List<Long> edgePath, long walked) {
 
         public WalkRow {
             edgePath = List.copyOf(edgePath);
@@ -85,6 +87,7 @@ public class GraphQueries {
                 .param("maxRows", limits.maxRows())
                 .query((rs, row) -> new WalkRow(
                         rs.getLong("symbol_id"),
+                        rs.getLong("seed_id"),
                         rs.getLong("parent_id"),
                         rs.getInt("depth"),
                         rs.getBoolean("overflow"),
@@ -143,11 +146,11 @@ public class GraphQueries {
      */
     private static String walk(String from, String to) {
         return """
-                WITH RECURSIVE walk (symbol_id, parent_id, depth, relation, overflow, edge_path) AS (
-                    SELECT seed, NULL::bigint, 0, NULL::text, false, ARRAY[]::bigint[]
+                WITH RECURSIVE walk (symbol_id, seed_id, parent_id, depth, relation, overflow, edge_path) AS (
+                    SELECT seed, seed, NULL::bigint, 0, NULL::text, false, ARRAY[]::bigint[]
                       FROM unnest(CAST(:seedIds AS bigint[])) AS seed
                   UNION ALL
-                    SELECT nxt.symbol_id, w.symbol_id, w.depth + 1, nxt.relation, nxt.rank > :maxFanOut,
+                    SELECT nxt.symbol_id, w.seed_id, w.symbol_id, w.depth + 1, nxt.relation, nxt.rank > :maxFanOut,
                            w.edge_path || nxt.edge_id
                       FROM walk w
                       CROSS JOIN LATERAL (
@@ -176,14 +179,14 @@ public class GraphQueries {
                            LIMIT :maxFanOut + 1) nxt
                      WHERE w.depth < :maxDepth AND NOT w.overflow
                 ) CYCLE symbol_id SET is_cycle USING cycle_path,
-                walked AS (SELECT symbol_id, parent_id, depth, overflow, edge_path
+                walked AS (SELECT symbol_id, seed_id, parent_id, depth, overflow, edge_path
                              FROM walk
                             WHERE NOT is_cycle AND depth > 0
                             LIMIT :maxRows + 1)
-                SELECT best.symbol_id, best.parent_id, best.depth, best.overflow, best.edge_path,
+                SELECT best.symbol_id, best.seed_id, best.parent_id, best.depth, best.overflow, best.edge_path,
                        (SELECT count(*) FROM walked) AS walked
                   FROM (SELECT DISTINCT ON (overflow, CASE WHEN overflow THEN parent_id ELSE symbol_id END)
-                               symbol_id, parent_id, depth, overflow, edge_path
+                               symbol_id, seed_id, parent_id, depth, overflow, edge_path
                           FROM walked
                          ORDER BY overflow, CASE WHEN overflow THEN parent_id ELSE symbol_id END, depth,
                                   edge_path) best

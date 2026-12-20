@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  * @param ranks the best 1-based rank each retriever gave any of its chunks; absent retrievers didn't return them
  * @param bestVectorSimilarity the highest cosine similarity among its chunks, if the vector retriever returned one
  * @param exactSymbolHit whether the symbol retriever matched one of its chunks' symbols by exact name
+ * @param via why graph expansion added it; null for an item from the fused ranking
  */
 public record Evidence(
         String evidenceId,
@@ -36,7 +37,8 @@ public record Evidence(
         double fusedScore,
         Map<RetrieverName, Integer> ranks,
         @Nullable Double bestVectorSimilarity,
-        boolean exactSymbolHit) {
+        boolean exactSymbolHit,
+        @Nullable Via via) {
 
     /** @throws NullPointerException if a non-null component is null */
     public Evidence {
@@ -48,6 +50,36 @@ public record Evidence(
         ranks = copy(ranks);
     }
 
+    /** An item from the fused ranking, not added by graph expansion. */
+    public Evidence(
+            String evidenceId,
+            List<Long> chunkIds,
+            String path,
+            @Nullable String symbol,
+            int startLine,
+            int endLine,
+            String header,
+            String content,
+            double fusedScore,
+            Map<RetrieverName, Integer> ranks,
+            @Nullable Double bestVectorSimilarity,
+            boolean exactSymbolHit) {
+        this(
+                evidenceId,
+                chunkIds,
+                path,
+                symbol,
+                startLine,
+                endLine,
+                header,
+                content,
+                fusedScore,
+                ranks,
+                bestVectorSimilarity,
+                exactSymbolHit,
+                null);
+    }
+
     /** An unmodifiable copy in {@link RetrieverName} order, so reports list ranks the same way every run. */
     static Map<RetrieverName, Integer> copy(Map<RetrieverName, Integer> ranks) {
         return ranks.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(ranks));
@@ -56,6 +88,7 @@ public record Evidence(
     /** Leaves out the content, which is source code (OBS-3). */
     @Override
     public String toString() {
-        return "Evidence[" + evidenceId + ", " + path + ":" + startLine + "-" + endLine + ", ranks=" + ranks + "]";
+        return "Evidence[" + evidenceId + ", " + path + ":" + startLine + "-" + endLine + ", ranks=" + ranks
+                + (via == null ? "" : ", via=" + via.label()) + "]";
     }
 }

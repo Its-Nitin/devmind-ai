@@ -1,7 +1,7 @@
 package com.devmind.indexing.internal.application;
 
-import com.devmind.indexing.internal.domain.EdgeProvenance;
-import com.devmind.indexing.internal.domain.EdgeRelation;
+import com.devmind.indexing.EdgeProvenance;
+import com.devmind.indexing.EdgeRelation;
 import com.devmind.indexing.internal.domain.TraversalLimits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

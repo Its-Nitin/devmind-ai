@@ -1,10 +1,10 @@
 package com.devmind.indexing.internal.application;
 
 import com.devmind.identity.UserId;
+import com.devmind.indexing.EdgeRelation;
+import com.devmind.indexing.GraphDirection;
 import com.devmind.indexing.SymbolKind;
 import com.devmind.indexing.internal.application.SymbolGraph.Neighborhood;
-import com.devmind.indexing.internal.domain.EdgeRelation;
-import com.devmind.indexing.internal.domain.GraphDirection;
 import com.devmind.indexing.internal.domain.RevisionReadException.DirectoryNotFound;
 import com.devmind.indexing.internal.domain.RevisionReadException.FileNotFound;
 import com.devmind.indexing.internal.domain.RevisionReadException.LineRangeInvalid;
@@ -233,9 +233,7 @@ public class RevisionReadService {
             int depth) {
         RevisionRow revision = readableRevision(accessPolicy.requireOwner(user, project), sha);
         SymbolDetail detail = queries.symbolDetail(revision.id(), symbolId).orElseThrow(SymbolNotFound::new);
-        TraversalLimits defaults = graph.defaultLimits();
-        TraversalLimits limits = defaults.with(
-                Math.min(depth, defaults.maxDepth()), relations.isEmpty() ? defaults.relations() : relations);
+        TraversalLimits limits = graph.limits(depth, relations);
         return new NeighborsView(
                 revision.commitSha(),
                 detail.summary(),

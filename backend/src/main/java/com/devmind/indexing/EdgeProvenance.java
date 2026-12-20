@@ -1,4 +1,4 @@
-package com.devmind.indexing.internal.domain;
+package com.devmind.indexing;
 
 /** {@code symbol_edge.provenance}: how an edge was found (ADR-0004). The values match the column's check constraint. */
 public enum EdgeProvenance {

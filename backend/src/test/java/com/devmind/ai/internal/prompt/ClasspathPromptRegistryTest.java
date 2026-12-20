@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -131,6 +132,65 @@ class ClasspathPromptRegistryTest {
             assertThatIllegalArgumentException()
                     .isThrownBy(() -> registry.render(QA_ANSWER, unknown))
                     .withMessageContaining("projectName");
+        }
+    }
+
+    /** M5 step 4: v1 plus the {@code via} attribute and the rule that explains it, nothing else. */
+    @Nested
+    class QaAnswerV2 {
+
+        private static final PromptRef QA_ANSWER_V2 = new PromptRef("qa-answer", 2);
+
+        @Test
+        void addsTheViaAttributeOnlyToExpandedEvidence() {
+            // Given: E1 from the fused ranking, E2 added by graph expansion
+            Map<String, Object> vars = sampleVars("Who calls findByLastName?");
+            Map<String, Object> caller = item("E2", "OwnerController.java", "owners.findByLastName(name);", "");
+            caller.put("via", "CALLS E1");
+            Map<String, Object> seed = new LinkedHashMap<>(withVia(vars).getFirst());
+            vars.put("evidence", List.of(seed, caller));
+
+            // When
+            String user = registry.render(QA_ANSWER_V2, vars).user();
+
+            // Then
+            assertThat(user)
+                    .contains("<evidence id=\"E2\" path=\"OwnerController.java\" lines=\"1-5\" via=\"CALLS E1\">")
+                    .containsOnlyOnce("via=");
+        }
+
+        @Test
+        void differsFromV1OnlyByTheViaRule() {
+            Map<String, Object> vars = sampleVars("How are owners found by last name?");
+            Map<String, Object> withEmptyVia = new LinkedHashMap<>(vars);
+            withEmptyVia.put("evidence", withVia(vars));
+
+            RenderedPrompt v1 = registry.render(QA_ANSWER, vars);
+            RenderedPrompt v2 = registry.render(QA_ANSWER_V2, withEmptyVia);
+
+            assertThat(v2.user()).isEqualTo(v1.user()); // no via labels: the same evidence blocks
+            assertThat(v2.system())
+                    .contains("via=\"CALLS E2\" means it calls the code in E2")
+                    .isEqualTo(v1.system()
+                            .replace(
+                                    "6. Respond",
+                                    "6. An <evidence> block with a \"via\" attribute was added because of how it"
+                                            + " relates to another block:\n   via=\"CALLS E2\" means it calls the code"
+                                            + " in E2; CALLED_BY, OVERRIDES and OVERRIDDEN_BY read the same way.\n7."
+                                            + " Respond"));
+        }
+
+        /** The sample evidence with an empty {@code via}, as QaService passes it for fused items. */
+        @SuppressWarnings("unchecked")
+        private static List<Map<String, Object>> withVia(Map<String, Object> vars) {
+            return ((List<Map<String, Object>>) Objects.requireNonNull(vars.get("evidence")))
+                    .stream()
+                            .map(item -> {
+                                Map<String, Object> copy = new LinkedHashMap<>(item);
+                                copy.put("via", "");
+                                return copy;
+                            })
+                            .toList();
         }
     }
 

@@ -1,9 +1,9 @@
 package com.devmind.indexing.internal.persistence;
 
+import com.devmind.indexing.EdgeProvenance;
+import com.devmind.indexing.EdgeRelation;
 import com.devmind.indexing.ParsedSymbol;
 import com.devmind.indexing.internal.domain.Chunk;
-import com.devmind.indexing.internal.domain.EdgeProvenance;
-import com.devmind.indexing.internal.domain.EdgeRelation;
 import org.jspecify.annotations.Nullable;
 
 /** Rows read and written by {@link IndexingQueries}. */

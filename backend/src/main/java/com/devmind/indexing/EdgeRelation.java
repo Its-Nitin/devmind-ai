@@ -1,6 +1,6 @@
-package com.devmind.indexing.internal.domain;
+package com.devmind.indexing;
 
-/** {@code symbol_edge.relation} (ADR-0004, M5 step 1). The values match the column's check constraint. */
+/** {@code symbol_edge.relation} (ADR-0004, M5 step 1); public since step 4, for the graph API. The values match the column's check constraint. */
 public enum EdgeRelation {
     CALLS,
     IMPORTS,
