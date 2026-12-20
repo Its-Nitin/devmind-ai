@@ -276,7 +276,8 @@ public class RevisionQueries {
                 rs.getInt("end_line"));
     }
 
-    private static List<String> strings(@Nullable Array array) throws SQLException {
+    /** Reads a {@code text[]} column; {@link SnapshotQueries} reads the same ones. */
+    static List<String> strings(@Nullable Array array) throws SQLException {
         if (array == null) {
             return List.of();
         }

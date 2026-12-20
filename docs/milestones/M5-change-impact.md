@@ -26,9 +26,9 @@ Corrections from the code as built: migrations are `V10`/`V11` (`V9` is `evaluat
 | 2 | Interface→implementation and override edges | `feat/indexing-edges-impl` | 1–2 h | ☑ |
 | 3 | Bounded traversal (recursive CTE) + neighbors API | `feat/graph-traversal` | 2–3 h | ☐ |
 | 4 | Enable graph expansion in retrieval + Experiment B | `eval/experiment-b` | 2 h | ☐ |
-| 5 | Diff → hunks → changed symbols | `feat/impact-diff` | 3 h | ☐ |
-| 6 | Impact traversal + test recommendation | `feat/impact-tests` | 2–3 h | ☐ |
-| 7 | Deterministic (VERIFIED) findings | `feat/impact-verified-findings` | 1–2 h | ☐ |
+| 5 | Diff → hunks → changed symbols | `feat/impact-diff` | 3 h | ☑ |
+| 6 | Impact traversal + test recommendation | `feat/impact-tests` | 2–3 h | ☑ |
+| 7 | Deterministic (VERIFIED) findings | `feat/impact-verified-findings` | 1–2 h | ☑ |
 | 8 | LLM (INFERRED) findings: prompt, validation, dedup | `feat/impact-inferred-findings` | 2–3 h | ☐ |
 | 9 | Analysis schema, job handler, endpoints | `feat/impact-api` | 2 h | ☐ |
 | 10 | Mutation ground truth (patches + recorder) | `eval/impact-ground-truth` | 2–3 h | ☐ |
@@ -233,6 +233,18 @@ Tests:
 
 **Done when:** every row has a test. The `ChangedSymbolDetector` rows use hand-built inputs; `BlobDiff` uses two fixture revisions indexed through the normal pipeline.
 
+**As built (2026-12-20):**
+- **Owner decisions, 2026-12-20:**
+  - Indexing gets a public **`RevisionSnapshotApi`**: `files`, `content`, `symbols`, `unresolvedEdges` and `exclusions` of one revision, with the records `RevisionFile`, `RevisionSymbol` and `UnresolvedEdge`. It does no access check and reads only the revision it's given (DB-7).
+  - Steps 5–7 are an internal **`ChangeAnalyzer.analyze(projectId, baseRef, headRef)`** that returns an in-memory `ChangeReport`. The public `ImpactApi`, the job and persistence wait for step 9.
+- Both revisions resolve through `IndexingApi.readyRevision`: 404 `revision-not-found`, 409 `revision-not-ready`/`-ambiguous`/`-outdated`. Nothing is read before both resolve (`ChangeAnalyzerRefusalTest`).
+- `BlobDiff` (domain, pure) works in unified-diff terms: `Hunk(baseStart, baseCount, headStart, headCount)`. An empty side's start is the line *after which* the edit happened. Paths are sorted in byte order (`COLLATE "C"` in the queries), not in the database's locale order.
+- `ChangedSymbolDetector` differs from the table in two places:
+  - A signature change pairs only keys missing on the other side (same parent, kind and name, in line order). Read literally, the table would pair `find(int)` → `find(long)` with an untouched `find(String)` overload.
+  - With no stored body hash, a moved symbol (same key, other path) is compared on its own lines, i.e. its lines without its members'. Also, the enclosing type of an `ADDED` or `DELETED` member is `MODIFIED` when the type exists on both sides. This is the table's "field added → ADDED field + MODIFIED type", applied to deletions too.
+- Imports and the package line belong to no symbol, so a change there yields no changed symbol.
+- Unknowns: files excluded at ingestion, from both revisions' stats (`EXCLUDED_FILES`).
+
 ## Step 6 — Impact traversal + test recommendation (2–3 h)
 
 1. **Seeds:** `MODIFIED`, `SIGNATURE_CHANGED` and `DELETED` symbols.
@@ -248,6 +260,21 @@ Tests:
 4. **Tests:** a test reaching a change at depth 2 → MEDIUM with the correct path; naming-only match; merge of both; untested change reported.
 
 **Done when:** for a hand-made change in the fixture project, the recommended tests and reasons are exactly as expected.
+
+**As built (2026-12-20):**
+- **One walk per changed symbol**, through `SymbolGraphApi` (IN, the configured relations `CALLS`/`REFERENCES`/`OVERRIDES`, depth `devmind.impact.traversal-depth` 3). A shared walk lists each symbol once, from the nearest seed, so a test reaching two changes would count for only one of them, and the other would get a false "no test reaches it". The walks are capped by `devmind.impact.max-seeds` (200); seeds over the cap make the impact truncated, with an unknown. Merged, the impact keeps each symbol once by its shortest path, up to `max-impacted` (500).
+- **Seeds:** the plan's `MODIFIED`, `SIGNATURE_CHANGED` and `DELETED`, **plus added methods and constructors**. Without them, an added method's own new test would never be found, and every added method would be a test gap.
+- **Recommendations:**
+  - A test method is recommended as itself. Any other test symbol reached (a field, a class) is recommended as its nearest type (`CLASS`).
+  - A test reached in base, from a deleted symbol, is recommended at its head location if it still exists there.
+  - A changed test is recommended itself (`CHANGED_TEST`, HIGH). This rule isn't in the plan, but it would be odd to leave out.
+  - Naming covers every type around the changed symbol (`Owner.Inner` → `OwnerTest` too).
+  - A class-level naming reason also joins the reasons of each recommended method of that class.
+- **Untested:** changed methods and constructors of main code (not deleted) that no reachability reason and no naming reason for an enclosing type covers.
+- Reasons read from the test to the change. An edge walked against its direction is shown reversed: `ApiTest#t() -CALLS-> Api#f() <-OVERRIDES- Impl#f()`.
+- `ChangeAnalyzerTest` holds the done-when fixture:
+  - Change: an interface implementation edited, a static method deleted while a caller still calls it, a method added, a file moved unchanged, and a `.env` that ingestion excludes.
+  - Result: exactly three recommendations and one untested change.
 
 ## Step 7 — Deterministic (VERIFIED) findings (1–2 h)
 
@@ -266,6 +293,15 @@ Tests:
 Each finding has `basis = VERIFIED`, `confidence = HIGH`, evidence = the relevant symbols (path + lines), and a `rationale` generated **from a template** with the facts filled in. No LLM is involved.
 
 **Done when:** each rule has positive and negative tests.
+
+**As built (2026-12-20):** one class per rule (`PublicSignatureChangeRule`, `DanglingReferenceRule`, `SecuritySensitiveRule`, `TransactionBoundaryRule`, `HttpContractRule`, `NoReachableTestRule`, `BlastRadiusRule`). `VerifiedFindings` runs them in that order. A rule returns findings plus unknowns. Rationales come from short templates in each rule.
+- **Thresholds** in `devmind.impact` (GEN-6): `api-callers-high: 5`, `blast-radius: 50`.
+- **Callers** for the signature rule are base `CALLS` at depth 1 of the old symbol. That excludes dispatch, because callers of an interface method still compile when an implementation changes. An interface member without modifiers counts as public.
+- **Dangling references** match head edges left without a target (`name/argc`, `Type.name/argc`, a type name) against deleted types and methods. An edge counts only when **no head symbol could be what it means**: no type of that name, or no method of that name and arity (in that type when the call names one). A member of a deleted type is reported with its type.
+- **Test code** is left out of every rule except dangling references.
+- **Annotations** match by simple name (`@a.b.Secured(..)` → `Secured`) on both sides, so removing `@PreAuthorize` or `@Transactional` counts. Type-level `@Transactional` isn't a member annotation, so it doesn't fire.
+- **HTTP mappings hidden in unindexed types:** a changed `@Override` method of a `@RestController`/`@Controller` whose class has an `IMPLEMENTS` edge without a target gives an unknown, `HTTP_MAPPING_NOT_INDEXED`. This is PetClinic's generated `*Api` case, with no PetClinic-specific code.
+- `BLAST_RADIUS` evidence is the changed symbols that the impact was walked from.
 
 ## Step 8 — LLM (INFERRED) findings (2–3 h)
 

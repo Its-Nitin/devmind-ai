@@ -989,3 +989,26 @@ Code for tracker step 1 is in; the step isn't ticked yet (see "Still open").
   - `QaServiceEvidenceTest`: `via` reaches v2 only.
 - `./mvnw clean verify` green: 894 tests, 2 skipped, 0 Checkstyle violations, coverage met. Gitleaks clean.
 - **Still open (owner):** Experiment B on the dev split (commands in the M5 plan, step 4), `evaluation/reports/experiment-b.md`, and the default. Depends on step 1's PetClinic re-index under `edges-2`.
+
+## 2026-12-20 — M5 (steps 5–7): changed symbols, impact and tests, VERIFIED findings
+- **Owner decisions (2026-12-20):**
+  - A public `RevisionSnapshotApi` in `indexing` for whole-revision reads: files with blobs, contents, symbols, edges without a target, and exclusion counts.
+  - Steps 5–7 are an internal `ChangeAnalyzer` that returns an in-memory `ChangeReport`. `ImpactApi`, the job and persistence come in step 9.
+- **Built:**
+  - The `impact` module: `BlobDiff` (path join by blob, JGit histogram diff of the stored contents), `ChangedSymbolDetector`, one graph walk per changed symbol merged into an `Impact`, `TestRecommender`, and seven VERIFIED rules run by `VerifiedFindings`.
+  - Unknowns: excluded files, truncated impact, and HTTP mappings in unindexed types.
+  - Bounds in `devmind.impact`.
+  - As-built notes in the M5 plan, steps 5–7.
+- **Deviations from the plan's wording (recorded in the plan):**
+  - Signature changes pair only keys missing on the other side.
+  - A moved symbol is compared on its own lines (there's no body hash).
+  - Added methods and constructors are seeds too.
+  - A changed test is recommended itself.
+  - One walk per seed rather than a shared one, which would lose a test's second change and report false test gaps.
+- **Found by the tests:**
+  - The symbol query's parent column came back `0` instead of `null` for top-level types: `wasNull()` was read after a later column.
+  - Path order followed the database locale (`a/Copy.java` before `Vet.java`). The snapshot queries now order with `COLLATE "C"`.
+- Tests:
+  - `BlobDiffTest`, `ChangedSymbolDetectorTest` (each row of the step 5 table, hand-built), `TestRecommenderTest`, `VerifiedFindingRulesTest` (each rule positive and negative, plus the fixed order), `ChangeAnalyzerRefusalTest` (refused before any read).
+  - `ChangeAnalyzerTest` (two fixture commits indexed through the normal pipeline: diff, changed symbols, impact, exact recommendations with reasons, findings, unknowns, 404/409), and `RevisionSnapshotTest` (the new queries, DB-6).
+- **Not checked on PetClinic yet:** steps 5–7 have no endpoint until step 9, so the first real two-commit analysis is step 9's done-when.

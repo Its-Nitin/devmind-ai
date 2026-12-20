@@ -60,6 +60,12 @@ devmind:
       max-rows: 20000 # rows of the recursive walk, every path counted; bounds the work, not the answer
       relations: [CALLS, REFERENCES, OVERRIDES]
       provenances: [STATIC_RESOLVED, STATIC_NAME_MATCH, HEURISTIC] # never LLM_INFERRED by default (AI-12)
+  impact: # ImpactProperties (M5 steps 5-7); the walks are also bounded by indexing.graph
+    traversal-depth: 3 # hops back from each changed symbol
+    max-seeds: 200 # changed symbols walked from, one walk each; the rest are reported as an unknown
+    max-impacted: 500 # impacted symbols kept, nearest first (architecture §9)
+    api-callers-high: 5 # callers from which a public signature change is HIGH rather than MEDIUM
+    blast-radius: 50 # impacted symbols from which a change gets a BLAST_RADIUS finding
   ingestion: # SEC-2/SEC-3 source rules and limits (IngestionProperties); only server config can widen them
     allowed-roots: [] # LOCAL sources are rejected until the operator lists directories; each must exist at startup
     allowed-hosts: [github.com, gitlab.com] # exact host names for GIT_PUBLIC sources
