@@ -173,10 +173,10 @@ erDiagram
 | `chunk_embedding` | chunk_id, embedding_model_id, embedding `vector(1024)`* | pk(chunk_id, embedding_model_id); HNSW (vector_cosine_ops) |
 | `symbol_edge` | id, revision_id, source_symbol_id, target_symbol_id null, target_ref text, relation `CALLS\|IMPORTS\|EXTENDS\|IMPLEMENTS\|OVERRIDES\|REFERENCES\|HTTP_CALLS`, provenance `STATIC_RESOLVED\|STATIC_NAME_MATCH\|HEURISTIC\|LLM_INFERRED`, line | idx(revision_id, source_symbol_id); idx(revision_id, target_symbol_id) |
 | `conversation` / `chat_message` | message: id, conversation_id, role, content, revision_id, answer jsonb (validated evidence, uncertainties), llm_call_id, created_at | idx(conversation_id, created_at) |
-| `analysis_run` | id, public_id, project_id, base_revision_id, head_revision_id, status, config jsonb, summary jsonb, created_at | |
-| `changed_symbol` | analysis_run_id, symbol_key, base_symbol_id, head_symbol_id, change_type `ADDED\|MODIFIED\|DELETED\|SIGNATURE_CHANGED` | |
-| `impacted_symbol` | analysis_run_id, symbol_id, depth, via_path jsonb, is_test | |
-| `risk_finding` | id, analysis_run_id, category, severity, confidence, basis `VERIFIED\|INFERRED`, title, rationale, evidence jsonb, recommended_tests jsonb, validation jsonb | |
+| `analysis_run` | id, public_id, project_id, base_revision_id, head_revision_id, base_ref, head_ref, status, job_id, config jsonb, summary jsonb (the report beyond the rows below), created_at, finished_at | unique(job_id); idx(project_id), idx(base_revision_id), idx(head_revision_id) |
+| `changed_symbol` | analysis_run_id, symbol_key, base_symbol_id, head_symbol_id, change_type `ADDED\|MODIFIED\|DELETED\|SIGNATURE_CHANGED`, base_symbol_key, snapshot (kind, path, lines, is_test), ordinal | pk(analysis_run_id, symbol_key) |
+| `impacted_symbol` | analysis_run_id, side `BASE\|HEAD`, symbol_id, snapshot (symbol_key, kind, path, lines), depth, via_path jsonb, is_test | pk(analysis_run_id, side, symbol_id) |
+| `risk_finding` | id, analysis_run_id, category, severity, confidence, basis `VERIFIED\|INFERRED`, title, rationale, evidence jsonb, recommended_tests jsonb, validation jsonb, ordinal | idx(analysis_run_id) |
 | `llm_call` | id, project_id, purpose, provider, model, prompt_id, prompt_version, input_tokens, output_tokens, latency_ms, outcome `OK\|INVALID_OUTPUT\|REPAIRED\|TIMEOUT\|ERROR`, correlation_id, created_at | idx(created_at) |
 | `evaluation_run` | id, dataset, dataset_hash, config jsonb, metrics jsonb, report_path, created_at | (UI's "latest results"; files in `evaluation/reports` are the source of truth) |
 
@@ -304,7 +304,7 @@ The server maps IDs → `CitedEvidence(path, symbol, startLine, endLine, revisio
 5. Tests: impacted symbols with `is_test`, plus naming-convention matches → `RecommendedTest(symbol, reason, path)`.
 6. **Deterministic findings** (`basis=VERIFIED`): public signature changed with N callers · deleted symbol still referenced · changed symbol has no reachable test · change touches `@Transactional`, `@PreAuthorize` or `@RequestMapping` members.
 7. **LLM findings** (`basis=INFERRED`): the prompt `impact-risk.vN` receives the diff hunks, changed symbols, impacted paths and evidence chunks, and returns findings that cite evidence IDs. These are validated, then deduplicated against the deterministic findings by (category, symbol). A finding left without any evidence the model was given is dropped, and severity is capped at `MEDIUM`. When the model times out, fails or never gives valid output, the report keeps its VERIFIED findings and gets a warning. *(M5 step 8, as built: evidence is the edits `D1..` plus the impacted main-code symbols `E1..`, each with its path to the change.)*
-8. The report is persisted, and the UI shows VERIFIED and INFERRED separately.
+8. The report is persisted, and the UI shows VERIFIED and INFERRED separately. *(M5 step 9, as built: an `ANALYSIS` job, keyed by both revision IDs and the analysis config hash, reports these phases as progress. A lost lease is retried; any other failure is permanent, because the analysis is deterministic.)*
 
 ## 10. API surface (v1)
 
@@ -325,8 +325,8 @@ All under `/api`, JSON, ProblemDetail (RFC 9457) errors, `X-Correlation-Id`. Lis
 | GET | `/projects/{projectId}/revisions/{sha}/symbols/{symbolId}/neighbors?direction=IN\|OUT&relation=&depth=1..3` | symbols reached from a symbol, nearest first, each with its path of edges; `OVERRIDES` followed both ways; bounded by `devmind.indexing.graph`, then `truncated` |
 | POST | `/projects/{projectId}/retrieve` | debug/eval: ranked evidence |
 | POST | `/projects/{projectId}/chat` | `{question, revision, conversationId?}` |
-| POST | `/projects/{projectId}/analyses` | `{baseRef, headRef}` → 202 |
-| GET | `/analyses/{analysisId}` · `/analyses/{analysisId}/findings` | |
+| POST | `/projects/{projectId}/analyses` | `{baseRef, headRef}` → 202 `{analysisId, jobId, status}` + `Location: /api/jobs/{jobId}`; the same pair returns the same analysis; 409 `revision-not-ready` (or `-ambiguous`, `-outdated`) unless both are READY |
+| GET | `/analyses/{analysisId}` · `/analyses/{analysisId}/findings?basis=&severity=` · `/analyses/{analysisId}/graph` | report (lists empty until SUCCEEDED) · findings, VERIFIED first, unpaged · graph of at most `devmind.impact.graph-max-nodes` (150) nodes, then `truncated` |
 | GET | `/projects/{projectId}/evaluations/latest` | from `evaluation_run` |
 
 Every `{projectId}`-scoped handler and every lookup by `jobId`/`analysisId` goes through `ProjectAccessPolicy.requireOwner(...)`. A non-owner gets **404**, not 403, so the response doesn't reveal that the resource exists.

@@ -14,6 +14,9 @@ public interface JobContext {
     /** Returns the job's public ID, never null. */
     JobId jobId();
 
+    /** Returns the internal {@code job.id}, as {@link JobRef#internalId()}, for server-side joins only (API-5). */
+    long internalJobId();
+
     /** Returns the internal ID of the job's project, for server-side joins only (API-5). */
     long projectId();
 

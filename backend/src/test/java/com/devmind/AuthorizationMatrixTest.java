@@ -90,6 +90,12 @@ class AuthorizationMatrixTest {
      */
     record ConversationOwnerScoped(String conversationVariable) implements Access {}
 
+    /**
+     * Only the owner of the project that the analysis in path variable {@code analysisVariable} belongs to; everyone
+     * else gets 404 (M5 step 9: analysis lookups resolve to their project).
+     */
+    record AnalysisOwnerScoped(String analysisVariable) implements Access {}
+
     record Endpoint(String method, String path) {
 
         @Override
@@ -102,6 +108,7 @@ class AuthorizationMatrixTest {
     private static final Access AUTHENTICATED = new Authenticated();
     private static final Access PROJECT_OWNER = new OwnerScoped("projectId");
     private static final Access JOB_OWNER = new JobOwnerScoped("jobId");
+    private static final Access ANALYSIS_OWNER = new AnalysisOwnerScoped("analysisId");
 
     private static final Map<Endpoint, Access> MATRIX = Map.ofEntries(
             // identity
@@ -145,6 +152,13 @@ class AuthorizationMatrixTest {
             entry(
                     new Endpoint("GET", "/api/conversations/{conversationId}/messages"),
                     new ConversationOwnerScoped("conversationId")),
+            // impact
+            entry(
+                    new Endpoint("POST", "/api/projects/{projectId}/analyses"),
+                    new RevisionScopedCommand("{\"baseRef\": \"{sha}\", \"headRef\": \"{sha}\"}")),
+            entry(new Endpoint("GET", "/api/analyses/{analysisId}"), ANALYSIS_OWNER),
+            entry(new Endpoint("GET", "/api/analyses/{analysisId}/findings"), ANALYSIS_OWNER),
+            entry(new Endpoint("GET", "/api/analyses/{analysisId}/graph"), ANALYSIS_OWNER),
             // infrastructure: Spring Boot's error controller, and springdoc, which needs a session (M1 step 8)
             entry(new Endpoint("*", "/error"), AUTHENTICATED),
             entry(new Endpoint("GET", "/v3/api-docs"), AUTHENTICATED),
@@ -300,6 +314,62 @@ class AuthorizationMatrixTest {
                             .as("%s by its user", endpoint)
                             .hasStatus2xxSuccessful();
                 }));
+    }
+
+    @TestFactory
+    Stream<DynamicTest> analysisScopedEndpointsServeTheProjectOwnerAnd404EveryoneElse() {
+        return endpointsWith(AnalysisOwnerScoped.class)
+                .map(endpoint -> DynamicTest.dynamicTest(endpoint.toString(), () -> {
+                    // Given: a queued analysis in the owner's project (starting one needs indexed revisions, so
+                    // insert it)
+                    AnalysisOwnerScoped access = (AnalysisOwnerScoped) Objects.requireNonNull(MATRIX.get(endpoint));
+                    SignedInUser owner = users.signIn();
+                    SignedInUser stranger = users.signIn();
+                    long projectId =
+                            accessPolicy.requireOwner(owner.id(), new ProjectId(UUID.fromString(createProject(owner))));
+                    String analysisId = insertQueuedAnalysis(projectId).toString();
+                    String path = endpoint.path().replace("{" + access.analysisVariable() + "}", analysisId);
+                    assertThat(path)
+                            .as("only the analysis variable is supported so far")
+                            .doesNotContain("{");
+
+                    // When / Then
+                    assertThat(signedIn(endpoint, path, stranger))
+                            .as("%s by another user", endpoint)
+                            .hasStatus(HttpStatus.NOT_FOUND)
+                            .bodyJson()
+                            .isLenientlyEqualTo("""
+                                    {"code": "analysis-not-found"}
+                                    """);
+                    assertThat(signedIn(endpoint, path, owner))
+                            .as("%s by the owner", endpoint)
+                            .hasStatus2xxSuccessful();
+                }));
+    }
+
+    /** A QUEUED analysis between two revisions of the project, as {@code AnalysisService} would insert it. */
+    private UUID insertQueuedAnalysis(long projectId) {
+        long[] revisions = new long[2];
+        for (int i = 0; i < 2; i++) {
+            revisions[i] = jdbc.sql("""
+                            INSERT INTO repository_revision (project_id, commit_sha, index_config_hash, status, created_at)
+                            VALUES (?, ?, ?, 'READY', now()) RETURNING id""")
+                    .params(projectId, String.valueOf((char) ('a' + i)).repeat(40), "c".repeat(64))
+                    .query(Long.class)
+                    .single();
+        }
+        UUID analysisId = UUID.randomUUID();
+        jdbc.sql("""
+                        INSERT INTO analysis_run (public_id, project_id, base_revision_id, head_revision_id, base_ref,
+                                                  head_ref, status, config, summary, created_at)
+                        VALUES (?, ?, ?, ?, 'base', 'head', 'QUEUED', '{}'::jsonb, CAST(? AS jsonb), now())""")
+                .params(analysisId, projectId, revisions[0], revisions[1], """
+                        {"baseSha": "%s", "headSha": "%s", "durationMillis": null, "files": [],
+                         "recommendedTests": [], "untested": [], "impactedSymbols": 0, "impactTruncated": false,
+                         "unknowns": [], "warnings": [], "risk": null}""".formatted(
+                                "a".repeat(40), "b".repeat(40)))
+                .update();
+        return analysisId;
     }
 
     @TestFactory

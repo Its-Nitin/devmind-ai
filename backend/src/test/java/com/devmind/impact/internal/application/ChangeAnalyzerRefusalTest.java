@@ -27,7 +27,7 @@ class ChangeAnalyzerRefusalTest {
             new ImpactGraph(graph),
             risks,
             new ImpactProperties(
-                    3, 200, 500, 5, 50, new ImpactProperties.Risk(2048, 0, Duration.ofMinutes(1), 4500, 3, 80)));
+                    3, 200, 500, 5, 50, 150, new ImpactProperties.Risk(2048, 0, Duration.ofMinutes(1), 4500, 3, 80)));
 
     @Test
     void refusesBeforeAnyDiffWhenHeadIsNotReady() {

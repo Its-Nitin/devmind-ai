@@ -30,7 +30,7 @@ Corrections from the code as built: migrations are `V10`/`V11` (`V9` is `evaluat
 | 6 | Impact traversal + test recommendation | `feat/impact-tests` | 2–3 h | ☑ |
 | 7 | Deterministic (VERIFIED) findings | `feat/impact-verified-findings` | 1–2 h | ☑ |
 | 8 | LLM (INFERRED) findings: prompt, validation, dedup | `feat/impact-inferred-findings` | 2–3 h | ☑ |
-| 9 | Analysis schema, job handler, endpoints | `feat/impact-api` | 2 h | ☐ |
+| 9 | Analysis schema, job handler, endpoints | `feat/impact-api` | 2 h | ☑ |
 | 10 | Mutation ground truth (patches + recorder) | `eval/impact-ground-truth` | 2–3 h | ☐ |
 | 11 | UI: analysis form, report, impact graph | `feat/fe-impact` | 3–4 h | ☐ |
 | 12 | Impact evaluation run + close out | `eval/impact-baseline` | 1–2 h | ☐ |
@@ -439,6 +439,47 @@ Idempotency key = `baseRevisionId + headRevisionId + configHash`. Revision IDs a
 **Integration test:** the fixture project with a two-commit change → the full report, asserted end to end with FakeChatModel.
 
 **Done when:** an analysis of two PetClinic commits (e.g. pinned SHA vs. a local commit you make) completes through the API.
+
+**As built (2026-12-22):** owner decisions of 2026-12-22 are in the devlog.
+- **Schema:** the plan's tables, plus the following.
+  - `analysis_run`:
+    - `job_id` is UNIQUE (`analysis_run_job_uk`, replacing the plain index), so a repeated POST finds the same run;
+    - `base_ref` and `head_ref` are 1–200 characters.
+  - `changed_symbol` and `impacted_symbol` keep a **snapshot** of each symbol: key, kind, path, lines and `is_test`. A report then reads without joining the index. `changed_symbol` also has:
+    - `base_symbol_key` (the old key of a SIGNATURE_CHANGED symbol) and `ordinal`;
+    - CHECKs that only ADDED has no base symbol and only DELETED has no head symbol.
+  - `impacted_symbol` has `side` in its primary key. Symbols belong to blobs, which both revisions share, so the same symbol can be impacted on both sides. `via_path` is `{"seed": key, "hops": [{relation, provenance, from, to}]}`.
+  - `risk_finding` has a CHECK on `category` and an `ordinal` that keeps the report's order. `validation` is `{"prompt": "impact-risk.v1"}` for INFERRED findings.
+  - Everything else of the report (commits, files, recommended tests, untested, unknowns, warnings, risk counts, duration) goes in `analysis_run.summary`. That includes the `llm_call` ID, which no API exposes.
+- **Job link:** `JobRef` and `JobContext` expose the internal job ID (`internalId()`, `internalJobId()`), for server-side joins only (API-5). The handler finds its run by `job_id`.
+- **Public `ImpactApi`:**
+  - `startAnalysis(projectId, baseRef, headRef)` returns `AnalysisRef(id, jobId, status)`;
+  - `status(projectId, analysisId)`;
+  - report reads for other modules wait for step 12.
+- **Submit (`AnalysisService`):**
+  - Both refs resolve to READY revisions through `IndexingApi.readyRevision`, which raises 404 or 409 (`revision-not-ready`, `-ambiguous`, `-outdated`).
+  - Then one transaction submits the job, with key `baseRevisionId:headRevisionId:configHash`, and inserts the run (`ON CONFLICT (job_id) DO NOTHING`). A worker can't claim a job whose run isn't there yet.
+  - `configHash` is SHA-256 of the analysis settings, including the prompt version. The graph's node cap isn't part of it.
+- **`AnalysisJobHandler`:**
+  - Reports the seven phases as `diff`, `changed-symbols`, `traversal`, `tests`, `verified-findings`, `inferred-findings`, `persist`, 0–7 of 7, with a heartbeat before each.
+  - A lost lease is retryable (`lease-lost`). The next attempt replaces the run's rows in one transaction.
+  - Everything else is permanent, because the analysis is deterministic:
+    - `analysis-not-found`: the run went with a deleted revision, through the cascade;
+    - the indexing code, such as `revision-not-found`: a revision can't be resolved any more;
+    - `analysis-revision-changed`: a commit was re-indexed under a new revision since submit;
+    - `analysis-failed`: anything unexpected, logged without content (OBS-3).
+  - The run's status follows: RUNNING, then SUCCEEDED or FAILED.
+- **Endpoints:**
+  - The POST answers 202 with `Location: /api/jobs/{jobId}`, and the same body for a repeated pair.
+  - GET returns full SHAs, files with a hunk count, changed symbols, recommended tests with reasons, untested methods, the impacted count, finding counts, unknowns, warnings and the AI status. Until SUCCEEDED, its lists are empty.
+  - Findings come VERIFIED first, then INFERRED, unpaged.
+  - The graph has changed nodes (depth 0), then impacted ones nearest first, up to `devmind.impact.graph-max-nodes` (150). Node IDs are `SIDE:symbolKey`. Edges come from the via paths and are kept when both ends are in the graph. `truncated` is set when nodes are cut or the traversal was.
+  - A non-owner gets 404 `analysis-not-found` (API-8). Requests by analysis ID check ownership through the run's project.
+- **Tests:**
+  - `AnalysisApiTest`: the fixture end to end through HTTP with the handler run directly; a repeated POST; 409; a revision deleted before the job; a lost lease, then a retry without duplicate rows; the graph cap.
+  - `AuthorizationMatrixTest`: the four endpoints.
+  - `ChangeAnalyzerTest` now shares `ImpactFixture`.
+  - `JobRunnerTest`'s "no handler" case builds a runner with only its EVAL handler, since ANALYSIS now has one.
 
 ## Step 10 — Mutation ground truth (2–3 h) · `evaluation/impact/petclinic-rest/`
 

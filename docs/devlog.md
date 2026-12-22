@@ -1028,3 +1028,26 @@ Code for tracker step 1 is in; the step isn't ticked yet (see "Still open").
   - Only severity is capped. Confidence stays the model's own, as the plan says. Cap it too if HIGH-confidence INFERRED findings read as overclaiming.
   - The 4500-token evidence budget is a guess that leaves room in the 8192 context window. It hasn't been tried against a real PetClinic diff yet; that comes with step 9.
 - Tests: `InferredFindingsTest`, `RiskEvidencePackerTest`, `RiskModelOutputTest` (schema snapshot), `RiskPromptTest` (prompt snapshot), and `ChangeAnalyzerTest` extended through `FakeChatModel` (evidence, validation and audit, timeout, invalid output).
+
+## 2026-12-22 — M5 (step 9): analysis schema, job and endpoints
+- **Built:**
+  - `V11__analysis.sql`.
+  - The `ANALYSIS` job handler, with phase progress and heartbeats.
+  - The public `ImpactApi`: start and status.
+  - Four endpoints: `POST /projects/{id}/analyses`, and `GET /analyses/{id}`, `/findings` and `/graph`, all in the authorization matrix.
+  - As-built notes are in the M5 plan, step 9.
+- **Owner decisions (2026-12-22):**
+  - **Job link:** `JobRef.internalId()` and `JobContext.internalJobId()` expose the internal job ID for server-side joins only. This keeps the plan's FK `analysis_run.job_id`. The handler finds its run by it.
+  - **`ImpactApi`:** `startAnalysis` and `status` for now. Report reads for other modules come in step 12, if evaluation needs them.
+  - **Schema:** the plan's tables plus two constraints: `UNIQUE (job_id)`, so a repeated POST lands on the same run, and a CHECK on `risk_finding.category`.
+  - **Symbol data:** `changed_symbol` and `impacted_symbol` store a snapshot of each symbol (key, kind, path, lines, `is_test`), so a report reads without the index.
+- **Deviations from the plan's wording (recorded in the plan):**
+  - `impacted_symbol` has `side` in its primary key. Symbols belong to blobs, which both revisions share, so the same symbol can be impacted from the base side and the head side.
+  - Extra columns:
+    - `changed_symbol.base_symbol_key`, for SIGNATURE_CHANGED;
+    - `ordinal` on `changed_symbol` and `risk_finding`, to keep the report's order;
+    - `base_ref` and `head_ref` are limited to 200 characters.
+  - `JobRunnerTest`'s "type without a handler" case now builds a runner with only its EVAL handler, since ANALYSIS has a handler.
+- **Open, not decided:** `RiskAnalyst` calls made from the job carry a random correlation ID, because the job's MDC holds `jobId`, not `correlationId`. The `llm_call` row can't be joined to the job by that ID. It can still be found through `analysis_run.summary`.
+- **For the owner:** this step is done when an analysis of two PetClinic commits completes through the API. That is also the first real-diff check of the 4500-token risk budget from step 8.
+- Tests: `AnalysisApiTest` (end to end through HTTP with `FakeChatModel`, repeat POST, 409, deleted revision, lost lease then retry, graph cap) and `AuthorizationMatrixTest` (four endpoints).

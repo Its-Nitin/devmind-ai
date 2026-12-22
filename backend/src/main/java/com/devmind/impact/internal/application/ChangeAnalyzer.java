@@ -76,6 +76,15 @@ public class ChangeAnalyzer {
      *     revision-outdated}) if a revision can't be analyzed as it is
      */
     public ChangeReport analyze(long projectId, String baseRef, String headRef) {
+        return analyze(projectId, baseRef, headRef, phase -> {});
+    }
+
+    /**
+     * Analyzes {@code baseRef…headRef} as {@link #analyze(long, String, String)} does, reporting each phase before it
+     * starts, so a job can show progress and keep its lease (step 9).
+     */
+    ChangeReport analyze(long projectId, String baseRef, String headRef, AnalysisPhase.Listener listener) {
+        listener.starting(AnalysisPhase.DIFF);
         IndexedRevision base = indexing.readyRevision(projectId, baseRef);
         IndexedRevision head = indexing.readyRevision(projectId, headRef);
         SourceContents contents = contents(base, head);
@@ -86,16 +95,20 @@ public class ChangeAnalyzer {
                 new SymbolTable(snapshots.symbols(base.revisionId())),
                 head.revisionId(),
                 new SymbolTable(snapshots.symbols(head.revisionId())));
+        listener.starting(AnalysisPhase.CHANGED_SYMBOLS);
         List<ChangedSymbol> changed = ChangedSymbolDetector.detect(revisions.base(), revisions.head(), files, contents);
 
+        listener.starting(AnalysisPhase.TRAVERSAL);
         List<ChangedSymbol> seeds =
                 changed.stream().filter(ChangeAnalyzer::isSeed).toList();
         boolean seedsLeftOut = seeds.size() > properties.maxSeeds();
         List<SeedReach> reaches = graph.reach(
                 seedsLeftOut ? seeds.subList(0, properties.maxSeeds()) : seeds, revisions, properties.traversalDepth());
         Impact impact = Impact.merge(reaches, seedsLeftOut, properties.maxImpacted());
+        listener.starting(AnalysisPhase.TESTS);
         TestPlan tests = TestRecommender.recommend(changed, reaches, revisions.base(), revisions.head());
 
+        listener.starting(AnalysisPhase.VERIFIED_FINDINGS);
         FindingContext context = new FindingContext(
                 changed,
                 revisions.base(),
@@ -115,6 +128,7 @@ public class ChangeAnalyzer {
         }
         unknowns.addAll(verified.unknowns());
 
+        listener.starting(AnalysisPhase.INFERRED_FINDINGS);
         RiskAnalyst.Inferred inferred = risks.infer(
                 projectId,
                 new RiskAnalyst.Input(

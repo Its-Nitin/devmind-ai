@@ -154,7 +154,7 @@ class RevisionPreparationTest {
         @Override
         public JobRef submit(UserId user, ProjectId projectId, String ref) {
             submitted++;
-            return new JobRef(new JobId(UUID.randomUUID()), JobStatus.QUEUED);
+            return new JobRef(new JobId(UUID.randomUUID()), JobStatus.QUEUED, 1L);
         }
     }
 

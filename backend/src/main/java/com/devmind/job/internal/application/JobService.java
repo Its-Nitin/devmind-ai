@@ -56,7 +56,7 @@ public class JobService implements JobApi {
                 clock.instant());
         JobRecord job = jobs.findLive(projectId, type, idempotencyKey)
                 .orElseThrow(() -> new IllegalStateException("live job missing right after insert-if-absent"));
-        return new JobRef(job.publicId(), job.status());
+        return new JobRef(job.publicId(), job.status(), job.id());
     }
 
     @Override

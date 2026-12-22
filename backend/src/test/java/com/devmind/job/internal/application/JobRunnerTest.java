@@ -8,9 +8,11 @@ import com.devmind.job.JobId;
 import com.devmind.job.JobOutcome;
 import com.devmind.job.JobType;
 import com.devmind.job.internal.application.JobRows.JobRow;
+import com.devmind.job.internal.persistence.JobQueries;
 import com.devmind.support.IntegrationTest;
 import com.devmind.support.MutableClock;
 import com.devmind.support.TestProjects;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -44,6 +46,7 @@ class JobRunnerTest {
     private final MutableClock clock;
     private final JobProperties properties;
     private final JobRows rows;
+    private final JobQueries queries;
     private final long projectId;
 
     @Autowired
@@ -53,13 +56,15 @@ class JobRunnerTest {
             ScriptedJobHandler handler,
             MutableClock clock,
             JobProperties properties,
-            JdbcClient jdbc) {
+            JdbcClient jdbc,
+            JobQueries queries) {
         this.jobApi = jobApi;
         this.runner = runner;
         this.handler = handler;
         this.clock = clock;
         this.properties = properties;
         this.rows = new JobRows(jdbc);
+        this.queries = queries;
         this.projectId = new TestProjects(jdbc).insertProject().id();
     }
 
@@ -298,11 +303,12 @@ class JobRunnerTest {
 
     @Test
     void claimsNothingOfATypeWithoutAHandler() {
-        // Given: ANALYSIS gets its handler in M5 (INDEX has one since M2 step 7)
+        // Given: an ANALYSIS job, and a runner with only the scripted EVAL handler
         jobApi.submit(projectId, JobType.ANALYSIS, "k1", Map.of());
+        JobRunner evalOnly = new JobRunner(queries, List.of(handler), properties, clock, new SimpleMeterRegistry());
 
         // When / Then
-        assertThat(runner.claimNext(WORKER_A)).isEmpty();
+        assertThat(evalOnly.claimNext(WORKER_A)).isEmpty();
     }
 
     /** Reports {@code done} of 10 and returns the {@code done} value now stored. */

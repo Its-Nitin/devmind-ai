@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+  '/api/analyses/{analysisId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get an analysis and its report
+     * @description Status, changed symbols, recommended tests, unknowns and warnings. The report's lists are empty until the analysis has SUCCEEDED; findings and the graph have their own endpoints.
+     */
+    get: operations['getAnalysis'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/analyses/{analysisId}/findings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List an analysis's findings
+     * @description VERIFIED findings rule by rule, then INFERRED ones by severity. An analysis has a bounded number of findings, so the list isn't paged.
+     */
+    get: operations['getFindings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/analyses/{analysisId}/graph': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get an analysis's impact graph
+     * @description The changed symbols, then what depends on them nearest first, with the index edges of their impact paths. Capped at devmind.impact.graph-max-nodes nodes (150); truncated is true when nodes were left out.
+     */
+    get: operations['getGraph'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/auth/csrf': {
     parameters: {
       query?: never;
@@ -143,6 +203,26 @@ export interface paths {
     post?: never;
     /** Delete one of your projects */
     delete: operations['deleteProject'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/projects/{projectId}/analyses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Analyze the change between two indexed revisions
+     * @description Queues an analysis of base…head: changed symbols, what depends on them, the tests to run, and VERIFIED and INFERRED findings. Both revisions must be indexed (READY); this never starts indexing. Asking again for the same pair returns the same analysis while its job is queued, running or done.
+     */
+    post: operations['startAnalysis'];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -340,6 +420,68 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    AnalysisFindingResponse: {
+      /** @enum {string} */
+      basis: 'VERIFIED' | 'INFERRED';
+      /** @enum {string} */
+      category:
+        | 'API_COMPATIBILITY'
+        | 'BROKEN_REFERENCE'
+        | 'TEST_GAP'
+        | 'SECURITY'
+        | 'DATA_INTEGRITY'
+        | 'API_CONTRACT'
+        | 'BLAST_RADIUS';
+      /** @enum {string} */
+      confidence: 'LOW' | 'MEDIUM' | 'HIGH';
+      evidence: components['schemas']['FindingEvidenceResponse'][];
+      rationale: string;
+      recommendedChecks: string[];
+      /** @enum {string} */
+      severity: 'LOW' | 'MEDIUM' | 'HIGH';
+      title: string;
+    };
+    AnalysisGraphResponse: {
+      edges: components['schemas']['GraphEdgeResponse'][];
+      nodes: components['schemas']['GraphNodeResponse'][];
+      truncated: boolean;
+    };
+    AnalysisResponse: {
+      /** @enum {string|null} */
+      aiAnalysis?: 'COMPLETED' | 'SKIPPED' | 'UNAVAILABLE' | null;
+      /** Format: uuid */
+      analysisId: string;
+      baseRef: string;
+      baseRevision: string;
+      changedSymbols: components['schemas']['ChangedSymbolResponse'][];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: int64 */
+      durationMillis?: number | null;
+      files: components['schemas']['FileChangeResponse'][];
+      findings: components['schemas']['FindingCountsResponse'];
+      /** Format: date-time */
+      finishedAt?: string | null;
+      headRef: string;
+      headRevision: string;
+      impactTruncated: boolean;
+      /** Format: int32 */
+      impactedSymbols: number;
+      recommendedTests: components['schemas']['RecommendedTestResponse'][];
+      /** @enum {string} */
+      status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+      unknowns: components['schemas']['UnknownResponse'][];
+      untested: string[];
+      warnings: string[];
+    };
+    AnalysisStartedResponse: {
+      /** Format: uuid */
+      analysisId: string;
+      /** Format: uuid */
+      jobId: string;
+      /** @enum {string} */
+      status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED';
+    };
     AnswerDiagnosticsResponse: {
       /** Format: int32 */
       droppedCitations: number;
@@ -361,6 +503,22 @@ export interface components {
       suggestedTests: string[];
       uncertainties: string[];
       warnings: string[];
+    };
+    ChangedSymbolResponse: {
+      /** @enum {string} */
+      changeType: 'ADDED' | 'MODIFIED' | 'DELETED' | 'SIGNATURE_CHANGED';
+      /** Format: int32 */
+      endLine: number;
+      /** @enum {string} */
+      kind: 'CLASS' | 'INTERFACE' | 'ENUM' | 'RECORD' | 'ANNOTATION' | 'METHOD' | 'CONSTRUCTOR' | 'FIELD';
+      path: string;
+      previousKey?: string | null;
+      /** @enum {string} */
+      side: 'BASE' | 'HEAD';
+      /** Format: int32 */
+      startLine: number;
+      symbolKey: string;
+      test: boolean;
     };
     ChatRequest: {
       /** Format: uuid */
@@ -463,6 +621,14 @@ export interface components {
       field: string;
       message: string;
     };
+    FileChangeResponse: {
+      /** Format: int32 */
+      hunks: number;
+      /** @enum {string} */
+      kind: 'ADDED' | 'DELETED' | 'MODIFIED' | 'RENAMED';
+      path: string;
+      previousPath?: string | null;
+    };
     FileSliceResponse: {
       commitSha: string;
       content: string;
@@ -474,6 +640,50 @@ export interface components {
       path: string;
       /** Format: int32 */
       to: number;
+    };
+    FindingCountsResponse: {
+      /** Format: int32 */
+      inferred: number;
+      /** Format: int32 */
+      verified: number;
+    };
+    FindingEvidenceResponse: {
+      /** Format: int32 */
+      endLine: number;
+      path: string;
+      /** @enum {string} */
+      side: 'BASE' | 'HEAD';
+      /** Format: int32 */
+      startLine: number;
+      symbolKey?: string | null;
+    };
+    GraphEdgeResponse: {
+      /** @enum {string} */
+      provenance: 'STATIC_RESOLVED' | 'STATIC_NAME_MATCH' | 'HEURISTIC' | 'LLM_INFERRED';
+      /** @enum {string} */
+      relation: 'CALLS' | 'IMPORTS' | 'EXTENDS' | 'IMPLEMENTS' | 'OVERRIDES' | 'REFERENCES' | 'HTTP_CALLS';
+      source: string;
+      target: string;
+    };
+    GraphNodeResponse: {
+      /** @enum {string|null} */
+      changeType?: 'ADDED' | 'MODIFIED' | 'DELETED' | 'SIGNATURE_CHANGED' | null;
+      /** Format: int32 */
+      depth: number;
+      /** Format: int32 */
+      endLine: number;
+      id: string;
+      /** @enum {string} */
+      kind: 'CLASS' | 'INTERFACE' | 'ENUM' | 'RECORD' | 'ANNOTATION' | 'METHOD' | 'CONSTRUCTOR' | 'FIELD';
+      path: string;
+      /** @enum {string} */
+      role: 'CHANGED' | 'IMPACTED';
+      /** @enum {string} */
+      side: 'BASE' | 'HEAD';
+      /** Format: int32 */
+      startLine: number;
+      symbolKey: string;
+      test: boolean;
     };
     HopResponse: {
       /** Format: uuid */
@@ -595,6 +805,19 @@ export interface components {
       /** @enum {string} */
       sourceType: 'LOCAL' | 'GIT_PUBLIC';
     };
+    RecommendedTestResponse: {
+      /** @enum {string} */
+      confidence: 'LOW' | 'MEDIUM' | 'HIGH';
+      /** Format: int32 */
+      endLine: number;
+      /** @enum {string} */
+      granularity: 'METHOD' | 'CLASS';
+      path: string;
+      reasons: components['schemas']['TestReasonResponse'][];
+      /** Format: int32 */
+      startLine: number;
+      testSymbolKey: string;
+    };
     RetrieveRequest: {
       question: string;
       retrievers?: ('LEXICAL' | 'VECTOR' | 'SYMBOL')[] | null;
@@ -649,6 +872,10 @@ export interface components {
       /** Format: int64 */
       symbols: number;
     };
+    StartAnalysisRequest: {
+      baseRef: string;
+      headRef: string;
+    };
     StartIndexRequest: {
       ref: string;
     };
@@ -681,6 +908,19 @@ export interface components {
       content: components['schemas']['SymbolResponse'][];
       page: components['schemas']['PageMetadata'];
     };
+    TestReasonResponse: {
+      changedSymbolKey: string;
+      /** @enum {string} */
+      confidence: 'LOW' | 'MEDIUM' | 'HIGH';
+      description: string;
+      /** @enum {string} */
+      kind: 'CHANGED_TEST' | 'REACHES' | 'NAMING_CONVENTION';
+    };
+    UnknownResponse: {
+      detail: string;
+      /** @enum {string} */
+      kind: 'EXCLUDED_FILES' | 'IMPACT_TRUNCATED' | 'HTTP_MAPPING_NOT_INDEXED';
+    };
     UserResponse: {
       displayName: string;
       email: string;
@@ -696,6 +936,158 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  getAnalysis: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        analysisId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Invalid request (code: validation-failed lists the fields in errors) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in (code: unauthenticated) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such analysis, or not yours (code: analysis-not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (code: internal-error) */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getFindings: {
+    parameters: {
+      query?: {
+        /** @description Only VERIFIED or only INFERRED findings */
+        basis?: 'VERIFIED' | 'INFERRED' | null;
+        /** @description Only findings of this severity */
+        severity?: 'LOW' | 'MEDIUM' | 'HIGH' | null;
+      };
+      header?: never;
+      path: {
+        analysisId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Invalid request (code: validation-failed lists the fields in errors) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in (code: unauthenticated) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such analysis, or not yours (code: analysis-not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (code: internal-error) */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getGraph: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        analysisId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Invalid request (code: validation-failed lists the fields in errors) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in (code: unauthenticated) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such analysis, or not yours (code: analysis-not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (code: internal-error) */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   issueCsrfToken: {
     parameters: {
       query?: never;
@@ -1206,6 +1598,88 @@ export interface operations {
       };
       /** @description Not found, or not yours (code: <resource>-not-found) */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Unexpected error (code: internal-error) */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  startAnalysis: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StartAnalysisRequest'];
+      };
+    };
+    responses: {
+      /** @description Queued, or already queued or done for this pair */
+      202: {
+        headers: {
+          /** @description Path of the job to poll */
+          Location?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalysisStartedResponse'];
+        };
+      };
+      /** @description Invalid request (code: validation-failed lists the fields in errors) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Not signed in (code: unauthenticated) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description CSRF token missing or invalid (code: invalid-csrf-token) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description No such project or revision (code: project-not-found, revision-not-found) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description A revision can't be analyzed as it is (code: revision-not-ready, revision-ambiguous, revision-outdated) */
+      409: {
         headers: {
           [name: string]: unknown;
         };

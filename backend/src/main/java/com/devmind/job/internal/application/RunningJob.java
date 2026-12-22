@@ -47,6 +47,11 @@ final class RunningJob implements JobContext {
     }
 
     @Override
+    public long internalJobId() {
+        return job.id();
+    }
+
+    @Override
     public long projectId() {
         return job.projectId();
     }

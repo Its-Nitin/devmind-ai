@@ -66,6 +66,7 @@ devmind:
     max-impacted: 500 # impacted symbols kept, nearest first (architecture §9)
     api-callers-high: 5 # callers from which a public signature change is HIGH rather than MEDIUM
     blast-radius: 50 # impacted symbols from which a change gets a BLAST_RADIUS finding
+    graph-max-nodes: 150 # nodes of GET /api/analyses/{id}/graph; more sets its truncated flag
     risk: # the impact-risk call (M5 step 8, AI-8); devmind.ai.chat caps budget and timeout
       max-output-tokens: 2048
       temperature: 0

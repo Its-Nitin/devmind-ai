@@ -51,6 +51,11 @@ final class FakeJobContext implements JobContext {
     }
 
     @Override
+    public long internalJobId() {
+        return 1L;
+    }
+
+    @Override
     public long projectId() {
         return projectId;
     }

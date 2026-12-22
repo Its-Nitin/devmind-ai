@@ -1,6 +1,5 @@
 package com.devmind.impact.internal.application;
 
-import static com.devmind.support.GitFixture.tree;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -24,7 +23,6 @@ import com.devmind.impact.internal.domain.Side;
 import com.devmind.impact.internal.domain.TestPlan;
 import com.devmind.impact.internal.domain.TestReason;
 import com.devmind.impact.internal.domain.Unknown;
-import com.devmind.indexing.internal.application.IndexFixtures;
 import com.devmind.shared.ConflictException;
 import com.devmind.shared.NotFoundException;
 import com.devmind.support.FakeChatModel;
@@ -42,85 +40,11 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * M5 steps 5–8 end to end: two commits of a fixture repository, indexed through the normal pipeline, then compared, with
- * the scripted {@link FakeChatModel} for the INFERRED findings (AI-11).
+ * M5 steps 5–8 end to end: the two commits of {@link ImpactFixture}, indexed through the normal pipeline, then
+ * compared, with the scripted {@link FakeChatModel} for the INFERRED findings (AI-11).
  */
 @IntegrationTest
 class ChangeAnalyzerTest {
-
-    private static final String SERVICE = """
-            package com.acme;
-
-            public interface OwnerService {
-
-                Owner find(int id);
-            }
-            """;
-
-    private static final String OWNER = """
-            package com.acme;
-
-            public class Owner {
-
-                private String name;
-
-                public String getName() {
-                    return name;
-                }
-            }
-            """;
-
-    private static final String SERVICE_TESTS = """
-            package com.acme;
-
-            import org.junit.jupiter.api.Test;
-
-            class OwnerServiceImplTests {
-
-                private final OwnerService service = new OwnerServiceImpl();
-
-                @Test
-                void findsOwner() {
-                    service.find(1);
-                }
-            }
-            """;
-
-    private static final String REPORT = """
-            package com.acme;
-
-            public class OwnerReport {
-
-                public String line(Owner owner) {
-                    return LegacyMapper.label(owner);
-                }
-            }
-            """;
-
-    private static final String REPORT_TEST = """
-            package com.acme;
-
-            import org.junit.jupiter.api.Test;
-
-            class ReportTest {
-
-                @Test
-                void printsLine() {
-                    new OwnerReport().line(new Owner());
-                }
-            }
-            """;
-
-    private static final String CLOCK = """
-            package com.acme;
-
-            public class Clock {
-
-                public long now() {
-                    return 0L;
-                }
-            }
-            """;
 
     /** The model sees no risk beyond the verified findings: a valid, empty answer. */
     private static final String NO_RISKS = "{\"findings\": []}";
@@ -148,87 +72,11 @@ class ChangeAnalyzerTest {
 
     @BeforeEach
     void indexTwoCommits() {
-        Path work = temp.resolve("owners");
-        repo = GitFixture.init(work);
-        base = repo.commit(
-                        "main",
-                        tree().file("src/main/java/com/acme/OwnerService.java", SERVICE)
-                                .file("src/main/java/com/acme/OwnerServiceImpl.java", """
-                                        package com.acme;
-
-                                        import org.springframework.transaction.annotation.Transactional;
-
-                                        public class OwnerServiceImpl implements OwnerService {
-
-                                            @Override
-                                            @Transactional
-                                            public Owner find(int id) {
-                                                return new Owner();
-                                            }
-                                        }
-                                        """)
-                                .file("src/main/java/com/acme/Owner.java", OWNER)
-                                .file("src/main/java/com/acme/LegacyMapper.java", """
-                                        package com.acme;
-
-                                        public class LegacyMapper {
-
-                                            public static String label(Owner owner) {
-                                                return owner.getName();
-                                            }
-
-                                            public static String upper(String text) {
-                                                return text.toUpperCase();
-                                            }
-                                        }
-                                        """)
-                                .file("src/main/java/com/acme/OwnerReport.java", REPORT)
-                                .file("src/main/java/com/acme/Clock.java", CLOCK)
-                                .file("src/test/java/com/acme/OwnerServiceImplTests.java", SERVICE_TESTS)
-                                .file("src/test/java/com/acme/ReportTest.java", REPORT_TEST))
-                .name();
-        head = repo.commit(
-                        "main",
-                        tree().file("src/main/java/com/acme/OwnerService.java", SERVICE)
-                                .file("src/main/java/com/acme/OwnerServiceImpl.java", """
-                                        package com.acme;
-
-                                        import org.springframework.transaction.annotation.Transactional;
-
-                                        public class OwnerServiceImpl implements OwnerService {
-
-                                            @Override
-                                            @Transactional
-                                            public Owner find(int id) {
-                                                Owner owner = new Owner();
-                                                return owner;
-                                            }
-                                        }
-                                        """)
-                                .file("src/main/java/com/acme/Owner.java", OWNER)
-                                .file("src/main/java/com/acme/LegacyMapper.java", """
-                                        package com.acme;
-
-                                        public class LegacyMapper {
-
-                                            public static String upper(String text) {
-                                                return text.toUpperCase();
-                                            }
-
-                                            public static String shout(String text) {
-                                                return upper(text) + "!";
-                                            }
-                                        }
-                                        """)
-                                .file("src/main/java/com/acme/OwnerReport.java", REPORT)
-                                .file("src/main/java/com/acme/legacy/Clock.java", CLOCK)
-                                .file(".env", "MODE=demo\n") // excluded at ingestion: can't be compared
-                                .file("src/test/java/com/acme/OwnerServiceImplTests.java", SERVICE_TESTS)
-                                .file("src/test/java/com/acme/ReportTest.java", REPORT_TEST))
-                .name();
         projectId = new TestProjects(jdbc).insertProject().id();
-        IndexFixtures.index(context, projectId, work, base);
-        IndexFixtures.index(context, projectId, work, head);
+        ImpactFixture.Indexed fixture = ImpactFixture.index(context, temp.resolve("owners"), projectId);
+        repo = fixture.repo();
+        base = fixture.base();
+        head = fixture.head();
         model.reset();
         model.replies(NO_RISKS);
     }

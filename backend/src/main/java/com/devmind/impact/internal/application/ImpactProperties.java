@@ -23,6 +23,7 @@ import org.springframework.validation.annotation.Validated;
  * @param maxImpacted impacted symbols kept, nearest first; more makes the impact truncated
  * @param apiCallersHigh callers from which a public signature change is HIGH
  * @param blastRadius impacted symbols from which a change gets a blast-radius finding
+ * @param graphMaxNodes nodes of an analysis graph at most (step 9); reading only, so not part of the analysis config
  * @param risk the {@code impact-risk} model call (step 8)
  */
 @Validated
@@ -33,6 +34,7 @@ record ImpactProperties(
         @Min(1) @Max(10_000) int maxImpacted,
         @Min(1) @Max(1_000) int apiCallersHigh,
         @Min(1) @Max(10_000) int blastRadius,
+        @Min(1) @Max(1_000) int graphMaxNodes,
         @Valid @NotNull Risk risk) {
 
     FindingThresholds thresholds() {

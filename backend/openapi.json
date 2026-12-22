@@ -9,6 +9,210 @@
     "url" : "/"
   } ],
   "paths" : {
+    "/api/analyses/{analysisId}" : {
+      "get" : {
+        "description" : "Status, changed symbols, recommended tests, unknowns and warnings. The report's lists are empty until the analysis has SUCCEEDED; findings and the graph have their own endpoints.",
+        "operationId" : "getAnalysis",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "analysisId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid request (code: validation-failed lists the fields in errors)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not signed in (code: unauthenticated)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such analysis, or not yours (code: analysis-not-found)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected error (code: internal-error)"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "summary" : "Get an analysis and its report",
+        "tags" : [ "Impact" ]
+      }
+    },
+    "/api/analyses/{analysisId}/findings" : {
+      "get" : {
+        "description" : "VERIFIED findings rule by rule, then INFERRED ones by severity. An analysis has a bounded number of findings, so the list isn't paged.",
+        "operationId" : "getFindings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "analysisId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Only VERIFIED or only INFERRED findings",
+          "in" : "query",
+          "name" : "basis",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "VERIFIED", "INFERRED" ]
+          }
+        }, {
+          "description" : "Only findings of this severity",
+          "in" : "query",
+          "name" : "severity",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
+          }
+        } ],
+        "responses" : {
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid request (code: validation-failed lists the fields in errors)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not signed in (code: unauthenticated)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such analysis, or not yours (code: analysis-not-found)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected error (code: internal-error)"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "summary" : "List an analysis's findings",
+        "tags" : [ "Impact" ]
+      }
+    },
+    "/api/analyses/{analysisId}/graph" : {
+      "get" : {
+        "description" : "The changed symbols, then what depends on them nearest first, with the index edges of their impact paths. Capped at devmind.impact.graph-max-nodes nodes (150); truncated is true when nodes were left out.",
+        "operationId" : "getGraph",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "analysisId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid request (code: validation-failed lists the fields in errors)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not signed in (code: unauthenticated)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such analysis, or not yours (code: analysis-not-found)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected error (code: internal-error)"
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "summary" : "Get an analysis's impact graph",
+        "tags" : [ "Impact" ]
+      }
+    },
     "/api/auth/csrf" : {
       "get" : {
         "operationId" : "issueCsrfToken",
@@ -665,6 +869,119 @@
         } ],
         "summary" : "Get one of your projects",
         "tags" : [ "Projects" ]
+      }
+    },
+    "/api/projects/{projectId}/analyses" : {
+      "post" : {
+        "description" : "Queues an analysis of base…head: changed symbols, what depends on them, the tests to run, and VERIFIED and INFERRED findings. Both revisions must be indexed (READY); this never starts indexing. Asking again for the same pair returns the same analysis while its job is queued, running or done.",
+        "operationId" : "startAnalysis",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StartAnalysisRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalysisStartedResponse"
+                }
+              }
+            },
+            "description" : "Queued, or already queued or done for this pair",
+            "headers" : {
+              "Location" : {
+                "description" : "Path of the job to poll",
+                "schema" : {
+                  "type" : "string",
+                  "format" : "uri-reference"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Invalid request (code: validation-failed lists the fields in errors)"
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Not signed in (code: unauthenticated)"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "CSRF token missing or invalid (code: invalid-csrf-token)"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such project or revision (code: project-not-found, revision-not-found)"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "A revision can't be analyzed as it is (code: revision-not-ready, revision-ambiguous, revision-outdated)"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected error (code: internal-error)"
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "summary" : "Analyze the change between two indexed revisions",
+        "tags" : [ "Impact" ]
       }
     },
     "/api/projects/{projectId}/chat" : {
@@ -1726,6 +2043,173 @@
   },
   "components" : {
     "schemas" : {
+      "AnalysisFindingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "basis" : {
+            "type" : "string",
+            "enum" : [ "VERIFIED", "INFERRED" ]
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "API_COMPATIBILITY", "BROKEN_REFERENCE", "TEST_GAP", "SECURITY", "DATA_INTEGRITY", "API_CONTRACT", "BLAST_RADIUS" ]
+          },
+          "confidence" : {
+            "type" : "string",
+            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
+          },
+          "evidence" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FindingEvidenceResponse"
+            }
+          },
+          "rationale" : {
+            "type" : "string"
+          },
+          "recommendedChecks" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "severity" : {
+            "type" : "string",
+            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "basis", "category", "confidence", "evidence", "rationale", "recommendedChecks", "severity", "title" ]
+      },
+      "AnalysisGraphResponse" : {
+        "type" : "object",
+        "properties" : {
+          "edges" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GraphEdgeResponse"
+            }
+          },
+          "nodes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GraphNodeResponse"
+            }
+          },
+          "truncated" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "edges", "nodes", "truncated" ]
+      },
+      "AnalysisResponse" : {
+        "type" : "object",
+        "properties" : {
+          "aiAnalysis" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "COMPLETED", "SKIPPED", "UNAVAILABLE" ]
+          },
+          "analysisId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "baseRef" : {
+            "type" : "string"
+          },
+          "baseRevision" : {
+            "type" : "string"
+          },
+          "changedSymbols" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChangedSymbolResponse"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "durationMillis" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FileChangeResponse"
+            }
+          },
+          "findings" : {
+            "$ref" : "#/components/schemas/FindingCountsResponse"
+          },
+          "finishedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "headRef" : {
+            "type" : "string"
+          },
+          "headRevision" : {
+            "type" : "string"
+          },
+          "impactTruncated" : {
+            "type" : "boolean"
+          },
+          "impactedSymbols" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "recommendedTests" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RecommendedTestResponse"
+            }
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "SUCCEEDED", "FAILED" ]
+          },
+          "unknowns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UnknownResponse"
+            }
+          },
+          "untested" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "analysisId", "baseRef", "baseRevision", "changedSymbols", "createdAt", "files", "findings", "headRef", "headRevision", "impactTruncated", "impactedSymbols", "recommendedTests", "status", "unknowns", "untested", "warnings" ]
+      },
+      "AnalysisStartedResponse" : {
+        "type" : "object",
+        "properties" : {
+          "analysisId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "jobId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "QUEUED", "RUNNING", "SUCCEEDED", "FAILED" ]
+          }
+        },
+        "required" : [ "analysisId", "jobId", "status" ]
+      },
       "AnswerDiagnosticsResponse" : {
         "type" : "object",
         "properties" : {
@@ -1801,6 +2285,44 @@
           }
         },
         "required" : [ "citations", "claims", "diagnostics", "evidence", "mode", "suggestedTests", "uncertainties", "warnings" ]
+      },
+      "ChangedSymbolResponse" : {
+        "type" : "object",
+        "properties" : {
+          "changeType" : {
+            "type" : "string",
+            "enum" : [ "ADDED", "MODIFIED", "DELETED", "SIGNATURE_CHANGED" ]
+          },
+          "endLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "CLASS", "INTERFACE", "ENUM", "RECORD", "ANNOTATION", "METHOD", "CONSTRUCTOR", "FIELD" ]
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "previousKey" : {
+            "type" : [ "string", "null" ]
+          },
+          "side" : {
+            "type" : "string",
+            "enum" : [ "BASE", "HEAD" ]
+          },
+          "startLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "symbolKey" : {
+            "type" : "string"
+          },
+          "test" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "changeType", "endLine", "kind", "path", "side", "startLine", "symbolKey", "test" ]
       },
       "ChatRequest" : {
         "type" : "object",
@@ -2102,6 +2624,26 @@
         },
         "required" : [ "field", "message" ]
       },
+      "FileChangeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "hunks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "ADDED", "DELETED", "MODIFIED", "RENAMED" ]
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "previousPath" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "hunks", "kind", "path" ]
+      },
       "FileSliceResponse" : {
         "type" : "object",
         "properties" : {
@@ -2131,6 +2673,110 @@
           }
         },
         "required" : [ "commitSha", "content", "from", "language", "lineCount", "path", "to" ]
+      },
+      "FindingCountsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "inferred" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "verified" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "inferred", "verified" ]
+      },
+      "FindingEvidenceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "endLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "side" : {
+            "type" : "string",
+            "enum" : [ "BASE", "HEAD" ]
+          },
+          "startLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "symbolKey" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "endLine", "path", "side", "startLine" ]
+      },
+      "GraphEdgeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "provenance" : {
+            "type" : "string",
+            "enum" : [ "STATIC_RESOLVED", "STATIC_NAME_MATCH", "HEURISTIC", "LLM_INFERRED" ]
+          },
+          "relation" : {
+            "type" : "string",
+            "enum" : [ "CALLS", "IMPORTS", "EXTENDS", "IMPLEMENTS", "OVERRIDES", "REFERENCES", "HTTP_CALLS" ]
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "target" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "provenance", "relation", "source", "target" ]
+      },
+      "GraphNodeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "changeType" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ADDED", "MODIFIED", "DELETED", "SIGNATURE_CHANGED" ]
+          },
+          "depth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "CLASS", "INTERFACE", "ENUM", "RECORD", "ANNOTATION", "METHOD", "CONSTRUCTOR", "FIELD" ]
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "CHANGED", "IMPACTED" ]
+          },
+          "side" : {
+            "type" : "string",
+            "enum" : [ "BASE", "HEAD" ]
+          },
+          "startLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "symbolKey" : {
+            "type" : "string"
+          },
+          "test" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "depth", "endLine", "id", "kind", "path", "role", "side", "startLine", "symbolKey", "test" ]
       },
       "HopResponse" : {
         "type" : "object",
@@ -2467,6 +3113,40 @@
         },
         "required" : [ "createdAt", "name", "projectId", "sourceLocation", "sourceType" ]
       },
+      "RecommendedTestResponse" : {
+        "type" : "object",
+        "properties" : {
+          "confidence" : {
+            "type" : "string",
+            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
+          },
+          "endLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "granularity" : {
+            "type" : "string",
+            "enum" : [ "METHOD", "CLASS" ]
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TestReasonResponse"
+            }
+          },
+          "startLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "testSymbolKey" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "confidence", "endLine", "granularity", "path", "reasons", "startLine", "testSymbolKey" ]
+      },
       "RetrieveRequest" : {
         "type" : "object",
         "properties" : {
@@ -2612,6 +3292,22 @@
         },
         "required" : [ "blobsNew", "blobsReused", "chunks", "durationMs", "encodingFallbacks", "excluded", "filesKept", "parseFailures", "redactions", "symbols" ]
       },
+      "StartAnalysisRequest" : {
+        "type" : "object",
+        "properties" : {
+          "baseRef" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "headRef" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "baseRef", "headRef" ]
+      },
       "StartIndexRequest" : {
         "type" : "object",
         "properties" : {
@@ -2711,6 +3407,39 @@
           }
         },
         "required" : [ "commitSha", "content", "page" ]
+      },
+      "TestReasonResponse" : {
+        "type" : "object",
+        "properties" : {
+          "changedSymbolKey" : {
+            "type" : "string"
+          },
+          "confidence" : {
+            "type" : "string",
+            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "CHANGED_TEST", "REACHES", "NAMING_CONVENTION" ]
+          }
+        },
+        "required" : [ "changedSymbolKey", "confidence", "description", "kind" ]
+      },
+      "UnknownResponse" : {
+        "type" : "object",
+        "properties" : {
+          "detail" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "EXCLUDED_FILES", "IMPACT_TRUNCATED", "HTTP_MAPPING_NOT_INDEXED" ]
+          }
+        },
+        "required" : [ "detail", "kind" ]
       },
       "UserResponse" : {
         "type" : "object",
