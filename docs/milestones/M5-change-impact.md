@@ -29,7 +29,7 @@ Corrections from the code as built: migrations are `V10`/`V11` (`V9` is `evaluat
 | 5 | Diff → hunks → changed symbols | `feat/impact-diff` | 3 h | ☑ |
 | 6 | Impact traversal + test recommendation | `feat/impact-tests` | 2–3 h | ☑ |
 | 7 | Deterministic (VERIFIED) findings | `feat/impact-verified-findings` | 1–2 h | ☑ |
-| 8 | LLM (INFERRED) findings: prompt, validation, dedup | `feat/impact-inferred-findings` | 2–3 h | ☐ |
+| 8 | LLM (INFERRED) findings: prompt, validation, dedup | `feat/impact-inferred-findings` | 2–3 h | ☑ |
 | 9 | Analysis schema, job handler, endpoints | `feat/impact-api` | 2 h | ☐ |
 | 10 | Mutation ground truth (patches + recorder) | `eval/impact-ground-truth` | 2–3 h | ☐ |
 | 11 | UI: analysis form, report, impact graph | `feat/fe-impact` | 3–4 h | ☐ |
@@ -326,6 +326,34 @@ Each finding has `basis = VERIFIED`, `confidence = HIGH`, evidence = the relevan
 6. **Tests (FakeChatModel):** valid findings stored as INFERRED; an invalid evidence ID is dropped; severity cap; dedup against verified; model failure → report with a warning.
 
 **Done when:** all paths are tested, and the prompt snapshot is committed.
+
+**As built (2026-12-20):** `RiskAnalyst` (application) runs after the VERIFIED rules, inside `ChangeAnalyzer.analyze`. It makes one call through `ChatModelPort` (purpose and prompt `impact-risk`, v1), which includes the port's single repair (AI-4). Budget, temperature and timeout are in `devmind.impact.risk` (AI-8).
+- **Evidence (`RiskEvidencePacker`, pure):**
+  - Edits `D1..` come first, in file order: each hunk of a modified file with 3 context lines, and each added or deleted file whole. Renamed files show nothing.
+  - Then impacted main-code symbols `E1..`: nearest first and, at the same depth, those that more of the impact's paths go through. Tests are left out, since the test plan covers them.
+  - Each block is at most 80 lines, and all blocks share an estimated 4500-token budget. A block that doesn't fit, or whose path, symbol or path text can't be quoted in the tag, is left out and counted. Smaller blocks after it still go in.
+  - An edit stands for its changed lines and the innermost symbol it overlaps (BASE side for a deletion). A whole file stands for its top-level type. An import edit has no symbol, so `EvidenceRef.symbolKey` is now nullable.
+  - An `E` block's `via` gives its path to the change in words read from the block's code, e.g. `CALLS a.Api#f() OVERRIDDEN_BY a.Impl#f()`. Angle brackets would be unsafe in a tag attribute. `ImpactPaths` holds both renderings, and the arrow one is moved out of `TestReason`.
+- **Prompt lists:** changed symbols (at most 40, then a count) and the VERIFIED findings as `category: title` (at most 20, then a count, or `- none`).
+- **Output:** the plan's records, except that `category`, `severity` and `confidence` are strings whose `@Pattern` lists the enum names. The structured-output schema generator has no enums. `RiskModelOutputTest` keeps the patterns equal to the enums, and also snapshots the schema. `recommendedChecks` items are capped at 300 characters.
+- **Validation (`InferredFindings`, pure):**
+  - Unknown IDs are dropped and counted, and repeated IDs are kept once. An item left without evidence is dropped and counted.
+  - Severity is capped at `MEDIUM`. Confidence is the model's own.
+  - An item is a repeat of a VERIFIED finding when the category is the same and they share an evidence symbol key. Repeats are dropped and counted.
+  - Items with the same category and primary symbol (the first evidence) merge into the first: strongest severity and confidence, first title and rationale, every evidence and check once.
+  - INFERRED findings follow the VERIFIED ones in `ChangeReport.findings`, ordered by severity.
+- **`Finding.recommendedChecks`** carries the model's checks; VERIFIED findings have none. It maps to `risk_finding.recommended_tests` in step 9.
+- **`ChangeReport.risk` (`RiskAnalysis`):**
+  - Status: `COMPLETED`, `SKIPPED` (no changed symbol, or nothing fit the budget), or `UNAVAILABLE`.
+  - Counts: evidence items, blocks left out, dropped findings and citations, repeats, merges.
+  - The `llm_call` ID. Step 9 stores all of this in `analysis_run.summary`.
+- **Degradation:** on a timeout, a model-server error or output that never validates, the report keeps its VERIFIED findings. It gets the warning `AI risk analysis unavailable: <reason>. Only VERIFIED findings are listed.` in `ChangeReport.warnings`.
+- Tests:
+  - `InferredFindingsTest`: kept as INFERRED, unknown IDs, findings without evidence, the cap, repeats of VERIFIED findings (same category only), an import edit repeats nothing, merging, order.
+  - `RiskEvidencePackerTest`: context, deletions, added and deleted files, cuts, budget and unquotable paths, ranking, inverse labels.
+  - `RiskModelOutputTest`: schema snapshot, patterns, constraints.
+  - `RiskPromptTest`: prompt snapshot `impact-risk.v1.expected.txt`, no repository content in the system message, counts, no forged blocks.
+  - `ChangeAnalyzerTest` with `FakeChatModel`: the exact evidence the model sees; one answer that exercises every validation rule, with the audit row; a timeout; invalid output after the repair.
 
 ## Step 9 — Analysis schema, job, endpoints (2 h)
 

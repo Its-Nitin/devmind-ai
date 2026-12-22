@@ -1,0 +1,59 @@
+{
+  "$schema" : "https://json-schema.org/draft/2020-12/schema",
+  "type" : "object",
+  "properties" : {
+    "findings" : {
+      "type" : "array",
+      "items" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string",
+            "pattern" : "^(?:API_COMPATIBILITY|BROKEN_REFERENCE|TEST_GAP|SECURITY|DATA_INTEGRITY|API_CONTRACT|BLAST_RADIUS)$"
+          },
+          "severity" : {
+            "type" : "string",
+            "pattern" : "^(?:LOW|MEDIUM|HIGH)$"
+          },
+          "confidence" : {
+            "type" : "string",
+            "pattern" : "^(?:LOW|MEDIUM|HIGH)$"
+          },
+          "title" : {
+            "type" : "string",
+            "minLength" : 1,
+            "maxLength" : 200
+          },
+          "rationale" : {
+            "type" : "string",
+            "minLength" : 1,
+            "maxLength" : 2000
+          },
+          "evidenceIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "pattern" : "^(?:[DE]\\d{1,3})$"
+            },
+            "minItems" : 1,
+            "maxItems" : 8
+          },
+          "recommendedChecks" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "minLength" : 1,
+              "maxLength" : 300
+            },
+            "maxItems" : 6
+          }
+        },
+        "required" : [ "category", "severity", "confidence", "title", "rationale", "evidenceIds", "recommendedChecks" ],
+        "additionalProperties" : false
+      },
+      "maxItems" : 10
+    }
+  },
+  "required" : [ "findings" ],
+  "additionalProperties" : false
+}

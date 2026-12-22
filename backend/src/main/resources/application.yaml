@@ -66,6 +66,14 @@ devmind:
     max-impacted: 500 # impacted symbols kept, nearest first (architecture §9)
     api-callers-high: 5 # callers from which a public signature change is HIGH rather than MEDIUM
     blast-radius: 50 # impacted symbols from which a change gets a BLAST_RADIUS finding
+    risk: # the impact-risk call (M5 step 8, AI-8); devmind.ai.chat caps budget and timeout
+      max-output-tokens: 2048
+      temperature: 0
+      timeout: 10m
+      context-budget-tokens: 4500 # D and E blocks at ~4 characters per token; leaves room in the 8192 context
+      # window for the rules, the changed-symbol and verified-finding lists, and the output
+      diff-context-lines: 3 # unchanged lines around each edit
+      max-block-lines: 80 # longer blocks are cut, with a line saying how many lines were left out
   ingestion: # SEC-2/SEC-3 source rules and limits (IngestionProperties); only server config can widen them
     allowed-roots: [] # LOCAL sources are rejected until the operator lists directories; each must exist at startup
     allowed-hosts: [github.com, gitlab.com] # exact host names for GIT_PUBLIC sources

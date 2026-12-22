@@ -1,6 +1,5 @@
 package com.devmind.impact.internal.domain;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -37,24 +36,7 @@ public record TestReason(Kind kind, String changedSymbolKey, Confidence confiden
         return switch (kind) {
             case CHANGED_TEST -> "test changed";
             case NAMING_CONVENTION -> "naming convention (" + changedSymbolKey + ")";
-            case REACHES -> "calls " + changedSymbolKey + " via " + describePath();
+            case REACHES -> "calls " + changedSymbolKey + " via " + ImpactPaths.arrows(changedSymbolKey, path);
         };
-    }
-
-    /** The walk went from the change outward, so the test is at the far end: read the path back from there. */
-    private String describePath() {
-        List<String> nodes = new ArrayList<>(List.of(changedSymbolKey));
-        List<String> arrows = new ArrayList<>();
-        for (PathHop hop : path) {
-            String current = nodes.getLast();
-            boolean towardChange = hop.targetKey().equals(current); // the edge points at what we came from
-            nodes.add(towardChange ? hop.sourceKey() : hop.targetKey());
-            arrows.add(towardChange ? " -" + hop.relation() + "-> " : " <-" + hop.relation() + "- ");
-        }
-        StringBuilder text = new StringBuilder(nodes.getLast());
-        for (int i = arrows.size() - 1; i >= 0; i--) {
-            text.append(arrows.get(i)).append(nodes.get(i));
-        }
-        return text.toString();
     }
 }

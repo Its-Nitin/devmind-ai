@@ -7,6 +7,7 @@ import com.devmind.impact.internal.domain.ChangeType;
 import com.devmind.impact.internal.domain.ChangedSymbol;
 import com.devmind.impact.internal.domain.ChangedSymbolDetector;
 import com.devmind.impact.internal.domain.FileChange;
+import com.devmind.impact.internal.domain.Finding;
 import com.devmind.impact.internal.domain.FindingContext;
 import com.devmind.impact.internal.domain.FindingRule;
 import com.devmind.impact.internal.domain.Impact;
@@ -33,8 +34,9 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
- * Analyzes the change between two indexed revisions of a project (M5 steps 5–7): diff, changed symbols, impact, tests
- * and VERIFIED findings. Synchronous and in memory; step 9 runs it in a job and persists the report.
+ * Analyzes the change between two indexed revisions of a project (M5 steps 5–8): diff, changed symbols, impact, tests,
+ * VERIFIED findings, then INFERRED findings from the model. Synchronous and in memory; step 9 runs it in a job and
+ * persists the report.
  *
  * <p>Doesn't check access: the caller has authorized the project with {@code ProjectAccessPolicy} (SEC-1) and passes
  * the internal ID it got back. No transaction spans the analysis: resolving a revision may call the model server
@@ -46,13 +48,19 @@ public class ChangeAnalyzer {
     private final IndexingApi indexing;
     private final RevisionSnapshotApi snapshots;
     private final ImpactGraph graph;
+    private final RiskAnalyst risks;
     private final ImpactProperties properties;
 
     ChangeAnalyzer(
-            IndexingApi indexing, RevisionSnapshotApi snapshots, ImpactGraph graph, ImpactProperties properties) {
+            IndexingApi indexing,
+            RevisionSnapshotApi snapshots,
+            ImpactGraph graph,
+            RiskAnalyst risks,
+            ImpactProperties properties) {
         this.indexing = indexing;
         this.snapshots = snapshots;
         this.graph = graph;
+        this.risks = risks;
         this.properties = properties;
     }
 
@@ -106,7 +114,32 @@ public class ChangeAnalyzer {
             unknowns.add(truncation(seeds.size(), seedsLeftOut));
         }
         unknowns.addAll(verified.unknowns());
-        return new ChangeReport(base, head, files, changed, impact, tests, verified.findings(), unknowns);
+
+        RiskAnalyst.Inferred inferred = risks.infer(
+                projectId,
+                new RiskAnalyst.Input(
+                        base,
+                        head,
+                        files,
+                        changed,
+                        revisions.base(),
+                        revisions.head(),
+                        impact,
+                        verified.findings(),
+                        contents));
+        List<Finding> findings = new ArrayList<>(verified.findings());
+        findings.addAll(inferred.findings());
+        return new ChangeReport(
+                base,
+                head,
+                files,
+                changed,
+                impact,
+                tests,
+                findings,
+                unknowns,
+                inferred.analysis(),
+                inferred.warnings());
     }
 
     /**

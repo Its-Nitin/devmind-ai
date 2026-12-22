@@ -1012,3 +1012,19 @@ Code for tracker step 1 is in; the step isn't ticked yet (see "Still open").
   - `BlobDiffTest`, `ChangedSymbolDetectorTest` (each row of the step 5 table, hand-built), `TestRecommenderTest`, `VerifiedFindingRulesTest` (each rule positive and negative, plus the fixed order), `ChangeAnalyzerRefusalTest` (refused before any read).
   - `ChangeAnalyzerTest` (two fixture commits indexed through the normal pipeline: diff, changed symbols, impact, exact recommendations with reasons, findings, unknowns, 404/409), and `RevisionSnapshotTest` (the new queries, DB-6).
 - **Not checked on PetClinic yet:** steps 5–7 have no endpoint until step 9, so the first real two-commit analysis is step 9's done-when.
+
+## 2026-12-20 — M5 (step 8): INFERRED findings
+- **Built:**
+  - `RiskAnalyst` asks the model for risks the VERIFIED rules don't cover, using prompt `impact-risk.v1`.
+  - The model sees the edits (`D1..`) and the impacted main code (`E1..`, with its path to the change), within `devmind.impact.risk.context-budget-tokens`.
+  - `InferredFindings` keeps only what cites given evidence, caps severity at `MEDIUM`, drops repeats of VERIFIED findings and merges duplicates.
+  - A model timeout, failure or invalid output leaves the VERIFIED findings and adds a warning.
+  - As-built notes in the M5 plan, step 8.
+- **Deviations from the plan's wording (recorded in the plan):**
+  - The enum fields of `RiskItem` are pattern-checked strings, because the structured-output schema generator has no enums. A test keeps the patterns equal to the enums.
+  - `EvidenceRef.symbolKey` is nullable, for an edit outside every symbol.
+  - `Finding` gains `recommendedChecks`.
+- **For the owner to judge:**
+  - Only severity is capped. Confidence stays the model's own, as the plan says. Cap it too if HIGH-confidence INFERRED findings read as overclaiming.
+  - The 4500-token evidence budget is a guess that leaves room in the 8192 context window. It hasn't been tried against a real PetClinic diff yet; that comes with step 9.
+- Tests: `InferredFindingsTest`, `RiskEvidencePackerTest`, `RiskModelOutputTest` (schema snapshot), `RiskPromptTest` (prompt snapshot), and `ChangeAnalyzerTest` extended through `FakeChatModel` (evidence, validation and audit, timeout, invalid output).

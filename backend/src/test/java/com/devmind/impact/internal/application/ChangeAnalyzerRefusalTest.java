@@ -11,6 +11,7 @@ import com.devmind.indexing.IndexingApi;
 import com.devmind.indexing.RevisionSnapshotApi;
 import com.devmind.indexing.SymbolGraphApi;
 import com.devmind.shared.ConflictException;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 /** M5 step 5: a revision that isn't READY is refused before anything is read or diffed. */
@@ -19,8 +20,14 @@ class ChangeAnalyzerRefusalTest {
     private final IndexingApi indexing = mock(IndexingApi.class);
     private final RevisionSnapshotApi snapshots = mock(RevisionSnapshotApi.class);
     private final SymbolGraphApi graph = mock(SymbolGraphApi.class);
-    private final ChangeAnalyzer analyzer =
-            new ChangeAnalyzer(indexing, snapshots, new ImpactGraph(graph), new ImpactProperties(3, 200, 500, 5, 50));
+    private final RiskAnalyst risks = mock(RiskAnalyst.class);
+    private final ChangeAnalyzer analyzer = new ChangeAnalyzer(
+            indexing,
+            snapshots,
+            new ImpactGraph(graph),
+            risks,
+            new ImpactProperties(
+                    3, 200, 500, 5, 50, new ImpactProperties.Risk(2048, 0, Duration.ofMinutes(1), 4500, 3, 80)));
 
     @Test
     void refusesBeforeAnyDiffWhenHeadIsNotReady() {
@@ -32,6 +39,6 @@ class ChangeAnalyzerRefusalTest {
         assertThatThrownBy(() -> analyzer.analyze(1L, "base", "head"))
                 .isInstanceOf(ConflictException.class)
                 .hasFieldOrPropertyWithValue("code", "revision-not-ready");
-        verifyNoInteractions(snapshots, graph);
+        verifyNoInteractions(snapshots, graph, risks);
     }
 }
