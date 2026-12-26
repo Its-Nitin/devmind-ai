@@ -1,0 +1,12 @@
+diff --git a/src/main/java/org/springframework/samples/petclinic/model/Person.java b/src/main/java/org/springframework/samples/petclinic/model/Person.java
+index 6257f2e..8755695 100644
+--- a/src/main/java/org/springframework/samples/petclinic/model/Person.java
++++ b/src/main/java/org/springframework/samples/petclinic/model/Person.java
+@@ -29,7 +29,6 @@ import jakarta.validation.constraints.NotEmpty;
+ public class Person extends BaseEntity {
+ 
+     @Column(name = "first_name")
+-    @NotEmpty
+     protected String firstName;
+ 
+     @Column(name = "last_name")

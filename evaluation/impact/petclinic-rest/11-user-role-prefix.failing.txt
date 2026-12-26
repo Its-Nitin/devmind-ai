@@ -1,0 +1,4 @@
+org.springframework.samples.petclinic.service.userService.UserServiceH2JdbcTests#shouldAddUser
+org.springframework.samples.petclinic.service.userService.UserServiceHsqlJdbcTests#shouldAddUser
+org.springframework.samples.petclinic.service.userService.UserServiceJpaTests#shouldAddUser
+org.springframework.samples.petclinic.service.userService.UserServiceSpringDataJpaTests#shouldAddUser

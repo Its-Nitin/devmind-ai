@@ -1,0 +1,24 @@
+diff --git a/src/main/java/org/springframework/samples/petclinic/rest/controller/BindingErrorsResponse.java b/src/main/java/org/springframework/samples/petclinic/rest/controller/BindingErrorsResponse.java
+index da15d36..a186912 100644
+--- a/src/main/java/org/springframework/samples/petclinic/rest/controller/BindingErrorsResponse.java
++++ b/src/main/java/org/springframework/samples/petclinic/rest/controller/BindingErrorsResponse.java
+@@ -78,19 +78,6 @@ public class BindingErrorsResponse {
+ 		}
+ 	}
+ 
+-	public String toJSON() {
+-		ObjectMapper mapper = JsonMapper.builder()
+-                .changeDefaultVisibility(v -> v.withFieldVisibility(Visibility.ANY))
+-                    .build();
+-		String errorsAsJSON = "";
+-		try {
+-			errorsAsJSON = mapper.writeValueAsString(bindingErrors);
+-		} catch (JacksonException e) {
+-			e.printStackTrace();
+-		}
+-		return errorsAsJSON;
+-	}
+-
+ 	@Override
+ 	public String toString() {
+ 		return "BindingErrorsResponse [bindingErrors=" + bindingErrors + "]";

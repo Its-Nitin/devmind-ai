@@ -1,0 +1,26 @@
+diff --git a/src/main/java/org/springframework/samples/petclinic/service/ClinicService.java b/src/main/java/org/springframework/samples/petclinic/service/ClinicService.java
+index a6fae5b..370ea0b 100644
+--- a/src/main/java/org/springframework/samples/petclinic/service/ClinicService.java
++++ b/src/main/java/org/springframework/samples/petclinic/service/ClinicService.java
+@@ -43,7 +43,7 @@ public interface ClinicService {
+ 	void savePet(Pet pet) throws DataAccessException;
+ 	void deletePet(Pet pet) throws DataAccessException;
+ 
+-	Collection<Visit> findVisitsByPetId(int petId);
++	Collection<Visit> findVisitsByPetId(Integer petId);
+ 	Visit findVisitById(int visitId) throws DataAccessException;
+ 	Collection<Visit> findAllVisits() throws DataAccessException;
+ 	void saveVisit(Visit visit) throws DataAccessException;
+diff --git a/src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java b/src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java
+index 873eed0..0d44cec 100644
+--- a/src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java
++++ b/src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java
+@@ -244,7 +244,7 @@ public class ClinicServiceImpl implements ClinicService {
+ 
+     @Override
+     @Transactional(readOnly = true)
+-    public Collection<Visit> findVisitsByPetId(int petId) {
++    public Collection<Visit> findVisitsByPetId(Integer petId) {
+         return visitRepository.findByPetId(petId);
+     }
+ 

@@ -31,7 +31,7 @@ Corrections from the code as built: migrations are `V10`/`V11` (`V9` is `evaluat
 | 7 | Deterministic (VERIFIED) findings | `feat/impact-verified-findings` | 1–2 h | ☑ |
 | 8 | LLM (INFERRED) findings: prompt, validation, dedup | `feat/impact-inferred-findings` | 2–3 h | ☑ |
 | 9 | Analysis schema, job handler, endpoints | `feat/impact-api` | 2 h | ☑ |
-| 10 | Mutation ground truth (patches + recorder) | `eval/impact-ground-truth` | 2–3 h | ☐ |
+| 10 | Mutation ground truth (patches + recorder) | `eval/impact-ground-truth` | 2–3 h | ☑ |
 | 11 | UI: analysis form, report, impact graph | `feat/fe-impact` | 3–4 h | ☐ |
 | 12 | Impact evaluation run + close out | `eval/impact-baseline` | 1–2 h | ☐ |
 
@@ -534,6 +534,35 @@ Idempotency key = `baseRevisionId + headRevisionId + configHash`. Revision IDs a
 4. **Sanity checks:** every patch applies cleanly; every behaviour-changing patch has ≥ 1 failing test unless intended otherwise; record those exceptions in `notes`.
 
 **Done when:** patches, `.failing.txt` files and the dataset are committed.
+
+**As built (2026-12-23):**
+- **14 patches** in `evaluation/impact/petclinic-rest/`, each one edit to main code at the pinned SHA, by kind:
+  - condition flips: i01 `ClinicServiceImpl#findOwners`, i12 `EntityUtils#getById` (wide blast radius, 28 failing);
+  - a removed condition: i11 `UserServiceImpl#saveUser`;
+  - validation rules: i02 `PetAgeValidator#isValid`, i13 `@NotEmpty` off the `Person#firstName` field;
+  - repository queries: i03 JDBC paged order, i04 Spring Data `countQuery`, i14 Spring Data pet delete;
+  - a MapStruct mapping: i05 `VisitMapper#toVisitDto`;
+  - status codes: i06 `addOwner`, i07 `deletePet`;
+  - a signature change with callers that still compile: i08 `findVisitsByPetId(int -> Integer)` on the interface and the implementation;
+  - an unused method deleted: i09 `BindingErrorsResponse#toJSON()`;
+  - untested code: i10 `RootRestControllerV1#redirectToSwagger`, marked `expectTestGap: true`.
+- **`record.ps1`**, changed from the plan's sketch so it can't corrupt the ground truth or the clone:
+  - it refuses a clone with uncommitted changes or untracked files, and returns the clone to its branch or commit at the end;
+  - it deletes `target/surefire-reports` before each run, and stops when a run leaves no reports (e.g. a compile error) instead of writing stale results;
+  - it writes UTF-8 without BOM, with LF line endings;
+  - it adds `-Offline` (Maven `-o`) and `-Only <prefix>` to re-record single patches;
+  - Maven runs under `ErrorActionPreference = 'Continue'`, because Windows PowerShell 5.1 turns redirected stderr into a terminating error.
+
+  It was run on a scratch clone of the target: 14 patches, about 48 s each, 11 min in all.
+- **Sanity checks:**
+  - every patch applied cleanly;
+  - every behaviour change fails ≥ 1 test, except i14. That is a real blind spot of the suite: `shouldDeletePet` deletes a pet that has no visits. It is kept and explained in its notes.
+  - i08, i09 and i10 fail no test, by intent.
+- **Dataset `evaluation/datasets/impact-petclinic-rest.yaml`:** the plan's fields plus `kind` and `expectTestGap`.
+  - `expectedChangedSymbols` use the index's key format (`fully.qualified.Type#member(ErasedParamTypes)`, innermost symbol). They were read from the patches.
+  - Inherited tests appear under their concrete classes. Five cases (i01, i03, i04, i11, i12) need the step 12 matcher's abstract-to-subclass rule.
+- **Not in this step:** creating head revisions automatically (`--devmind.evaluation.mode=impact`, item 3). It belongs to the step 12 runner.
+- `.editorconfig` keeps trailing whitespace in `*.patch`: a blank context line is a single space.
 
 ## Step 11 — UI: impact (3–4 h) · `features/impact`
 

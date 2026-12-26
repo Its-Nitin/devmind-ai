@@ -1,0 +1,13 @@
+diff --git a/src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java b/src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java
+index 873eed0..ae08bad 100644
+--- a/src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java
++++ b/src/main/java/org/springframework/samples/petclinic/service/ClinicServiceImpl.java
+@@ -131,7 +131,7 @@ public class ClinicServiceImpl implements ClinicService {
+     @Override
+     @Transactional(readOnly = true)
+     public Page<Owner> findOwners(String lastName, Pageable pageable) throws DataAccessException {
+-        if (lastName != null) {
++        if (lastName == null) {
+             return ownerRepository.findByLastName(lastName, pageable);
+         }
+         return ownerRepository.findAll(pageable);

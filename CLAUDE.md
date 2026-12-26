@@ -46,6 +46,8 @@ Eval (retrieval, M3): with the database up, the target indexed or indexable from
 
 Eval (Q&A, M4): the same command plus `--devmind.evaluation.mode=qa` (e.g. `--devmind.evaluation.config-name=hybrid-qa`). It answers every question of the split through the chat path without storing conversations, and writes `<UTC>-<config-name>.{json,md}`, a `.review.yaml` with empty scores, and an `evaluation_run` row. It exits 1 if a retriever or the model failed on some question. Model answers are cached in `evaluation/.cache/llm/` (git-ignored, never commit it), so a rerun with unchanged prompts makes no model calls. `--devmind.ai.response-cache.mode=read-only` replays without storing, and `off` always calls the model. After filling in the review file, run `--devmind.evaluation.mode=qa-review-summary --devmind.evaluation.review-file=../evaluation/reports/<UTC>-<config-name>.review.yaml` (no project ID needed). It writes `<UTC>-<config-name>.review.md` next to the report and never overwrites one.
 
+Impact ground truth (M5): `evaluation/impact/record.ps1 -TargetPath <clean clone> -Sha <pinned SHA> [-Offline] [-Only <NN>]` applies each `evaluation/impact/petclinic-rest/NN-*.patch`, runs the target's tests and rewrites `NN-*.failing.txt`. Use a scratch clone (`git clone D:/dev/targets/spring-petclinic-rest <dir>`): the script checks out the SHA and cleans untracked files between patches. About 1 min per patch.
+
 ## When unsure
 Stop and ask, or write the question in `docs/devlog.md`.
 

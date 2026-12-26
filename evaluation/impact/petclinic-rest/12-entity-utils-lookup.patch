@@ -1,0 +1,13 @@
+diff --git a/src/main/java/org/springframework/samples/petclinic/util/EntityUtils.java b/src/main/java/org/springframework/samples/petclinic/util/EntityUtils.java
+index eee3906..a559f9a 100644
+--- a/src/main/java/org/springframework/samples/petclinic/util/EntityUtils.java
++++ b/src/main/java/org/springframework/samples/petclinic/util/EntityUtils.java
+@@ -44,7 +44,7 @@ public abstract class EntityUtils {
+     public static <T extends BaseEntity> T getById(Collection<T> entities, Class<T> entityClass, int entityId)
+         throws ObjectRetrievalFailureException {
+         for (T entity : entities) {
+-            if (entity.getId() == entityId && entityClass.isInstance(entity)) {
++            if (entity.getId() == entityId || entityClass.isInstance(entity)) {
+                 return entity;
+             }
+         }

@@ -1,0 +1,2 @@
+org.springframework.samples.petclinic.service.clinicService.ClinicServiceH2JdbcTests#shouldFindOwnersPageByLastName
+org.springframework.samples.petclinic.service.clinicService.ClinicServiceHsqlJdbcTests#shouldFindOwnersPageByLastName

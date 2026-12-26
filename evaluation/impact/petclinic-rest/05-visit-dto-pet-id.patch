@@ -1,0 +1,13 @@
+diff --git a/src/main/java/org/springframework/samples/petclinic/mapper/VisitMapper.java b/src/main/java/org/springframework/samples/petclinic/mapper/VisitMapper.java
+index 98dc2db..ac868c8 100644
+--- a/src/main/java/org/springframework/samples/petclinic/mapper/VisitMapper.java
++++ b/src/main/java/org/springframework/samples/petclinic/mapper/VisitMapper.java
+@@ -20,7 +20,7 @@ public interface VisitMapper {
+     @Mapping(target = "pet", ignore = true)
+     Visit toVisit(VisitFieldsDto visitFieldsDto);
+ 
+-    @Mapping(source = "pet.id", target = "petId")
++    @Mapping(target = "petId", ignore = true)
+     VisitDto toVisitDto(Visit visit);
+ 
+     Collection<VisitDto> toVisitsDto(Collection<Visit> visits);

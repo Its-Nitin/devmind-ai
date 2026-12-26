@@ -1,0 +1,13 @@
+diff --git a/src/main/java/org/springframework/samples/petclinic/rest/controller/v1/PetRestControllerV1.java b/src/main/java/org/springframework/samples/petclinic/rest/controller/v1/PetRestControllerV1.java
+index d45ca64..fbaaaff 100644
+--- a/src/main/java/org/springframework/samples/petclinic/rest/controller/v1/PetRestControllerV1.java
++++ b/src/main/java/org/springframework/samples/petclinic/rest/controller/v1/PetRestControllerV1.java
+@@ -92,7 +92,7 @@ public class PetRestControllerV1 implements PetsApi {
+             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+         }
+         this.clinicService.deletePet(pet);
+-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
++        return new ResponseEntity<>(HttpStatus.OK);
+     }
+ 
+ }

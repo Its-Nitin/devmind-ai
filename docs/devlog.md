@@ -1051,3 +1051,18 @@ Code for tracker step 1 is in; the step isn't ticked yet (see "Still open").
 - **Open, not decided:** `RiskAnalyst` calls made from the job carry a random correlation ID, because the job's MDC holds `jobId`, not `correlationId`. The `llm_call` row can't be joined to the job by that ID. It can still be found through `analysis_run.summary`.
 - **For the owner:** this step is done when an analysis of two PetClinic commits completes through the API. That is also the first real-diff check of the 4500-token risk budget from step 8.
 - Tests: `AnalysisApiTest` (end to end through HTTP with `FakeChatModel`, repeat POST, 409, deleted revision, lost lease then retry, graph cap) and `AuthorizationMatrixTest` (four endpoints).
+
+## 2026-12-23 — M5 (step 10): mutation ground truth
+- **Built:**
+  - 14 mutation patches for petclinic-rest (`evaluation/impact/petclinic-rest/`).
+  - Their recorded failing tests (`.failing.txt`).
+  - The recorder `evaluation/impact/record.ps1`.
+  - The dataset `evaluation/datasets/impact-petclinic-rest.yaml` (version 1).
+  - As-built notes are in the M5 plan, step 10.
+- **Measured:** 248 tests per run, about 48 s each on a warm offline Maven cache, 11 min for all 14 patches. Failing tests per patch: 8, 1, 2, 1, 1, 1, 1, 0, 0, 0, 4, 28, 1, 0.
+- **Surprises:**
+  - i14: Spring Data's pet delete no longer removes visits, and no test notices, because `shouldDeletePet` deletes a pet without visits. It is kept as a documented blind spot. Recommending that test is right even though it passes, which is the precision caveat of ADR-0011 in practice.
+  - `UserRestControllerV1Tests` declares `@Mock UserService` but never injects it, so the controller test runs the real service.
+  - Five of 14 cases fail only under concrete subclasses of abstract test classes. The step 12 matcher's inherited-test rule decides most of the recall.
+- **Deviations from the plan's sketch (recorded in the plan):** `record.ps1` refuses a dirty clone, restores the clone's branch, clears old Surefire reports, stops when a run leaves none, and writes UTF-8 without BOM. The dataset adds `kind` and `expectTestGap`.
+- **Left for step 12:** creating the head revision automatically, in `--devmind.evaluation.mode=impact`.

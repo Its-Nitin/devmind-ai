@@ -1,0 +1,13 @@
+diff --git a/src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataOwnerRepository.java b/src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataOwnerRepository.java
+index ef05a53..09d6dcc 100644
+--- a/src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataOwnerRepository.java
++++ b/src/main/java/org/springframework/samples/petclinic/repository/springdatajpa/SpringDataOwnerRepository.java
+@@ -49,7 +49,7 @@ public interface SpringDataOwnerRepository extends OwnerRepository, Repository<O
+     @Override
+     @Query(
+         value = "SELECT owner FROM Owner owner",
+-        countQuery = "SELECT COUNT(owner) FROM Owner owner")
++        countQuery = "SELECT COUNT(owner) FROM Owner owner WHERE owner.id > 1")
+     Page<Owner> findAll(Pageable pageable);
+ 
+     @Override

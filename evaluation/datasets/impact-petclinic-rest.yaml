@@ -1,0 +1,129 @@
+# Impact ground truth for spring-petclinic-rest (M5 step 10): 14 mutation patches against the pinned SHA.
+# Each patch was applied to a clean checkout and the target's 248 tests were run (evaluation/impact/record.ps1,
+# JDK 25, 2026-12-23). failingTests lists what failed, as `fully.qualified.Class#method`. Surefire names an
+# inherited test by its concrete class (ClinicServiceJpaTests#..., declared in AbstractClinicServiceTests).
+# expectedChangedSymbols were read from each patch, not from DevMind's output. They use the index's key format,
+# `fully.qualified.Type#member(ErasedParamTypes)`, and name the innermost symbol that each edit touches. A
+# SIGNATURE_CHANGED symbol is named by its head key, with its base key in notes. A deleted one is named by its
+# base key.
+# failingTests is a lower bound on the affected tests (ADR-0011): a test that still passes may still be
+# affected. Cases with no failing tests: i08 and i09 change no behaviour, i10 changes untested code, and i14 is a
+# behaviour change the suite misses.
+# expectTestGap: true marks the cases whose changed code no test reaches.
+datasetVersion: 1
+target: petclinic-rest
+baseRevision: 5180cc9bd0163393c4e628bedc1bc4c27cfaab1b
+cases:
+  - id: i01
+    kind: condition-flip
+    patch: evaluation/impact/petclinic-rest/01-find-owners-null-check.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.service.ClinicServiceImpl#findOwners(String,Pageable)"
+    failingTests: evaluation/impact/petclinic-rest/01-find-owners-null-check.failing.txt
+    notes: "`lastName != null` flipped: the paged owner search filters when it shouldn't. Both paged tests fail in all four AbstractClinicServiceTests subclasses."
+
+  - id: i02
+    kind: validation-rule
+    patch: evaluation/impact/petclinic-rest/02-pet-age-limit.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.rest.validation.PetAgeValidator#isValid(LocalDate,ConstraintValidatorContext)"
+    failingTests: evaluation/impact/petclinic-rest/02-pet-age-limit.failing.txt
+    notes: "Maximum pet age 50 -> 60 years, message included. Caught only by the 51-year boundary test. The validator is wired to the DTOs through generated code in target/, which isn't indexed."
+
+  - id: i03
+    kind: repository-query
+    patch: evaluation/impact/petclinic-rest/03-jdbc-owner-page-order.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.repository.jdbc.JdbcOwnerRepositoryImpl#findByLastName(String,Pageable)"
+    failingTests: evaluation/impact/petclinic-rest/03-jdbc-owner-page-order.failing.txt
+    notes: "JDBC paged search ORDER BY id -> id DESC. Fails only in the two JDBC subclasses (profile jdbc): the matcher has to map the abstract test to those concrete classes."
+
+  - id: i04
+    kind: repository-query
+    patch: evaluation/impact/petclinic-rest/04-spring-data-owner-count.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.repository.springdatajpa.SpringDataOwnerRepository#findAll(Pageable)"
+    failingTests: evaluation/impact/petclinic-rest/04-spring-data-owner-count.failing.txt
+    notes: "The @Query countQuery of the Spring Data owner page skips id 1: totalElements is 9, not 10. The change is in an annotation of an interface method. Fails only in the Spring Data JPA subclass."
+
+  - id: i05
+    kind: dto-mapping
+    patch: evaluation/impact/petclinic-rest/05-visit-dto-pet-id.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.mapper.VisitMapper#toVisitDto(Visit)"
+    failingTests: evaluation/impact/petclinic-rest/05-visit-dto-pet-id.failing.txt
+    notes: "MapStruct @Mapping pet.id -> petId replaced by ignore. The implementation is generated in target/ and isn't indexed, so callers reach the change only through the mapper interface."
+
+  - id: i06
+    kind: status-code
+    patch: evaluation/impact/petclinic-rest/06-add-owner-status.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.rest.controller.v1.OwnerRestControllerV1#addOwner(OwnerFieldsDto)"
+    failingTests: evaluation/impact/petclinic-rest/06-add-owner-status.failing.txt
+    notes: "POST owner answers 200 instead of 201. The controller tests mock ClinicService, so only the controller test class sees it."
+
+  - id: i07
+    kind: status-code
+    patch: evaluation/impact/petclinic-rest/07-delete-pet-status.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.rest.controller.v1.PetRestControllerV1#deletePet(Integer)"
+    failingTests: evaluation/impact/petclinic-rest/07-delete-pet-status.failing.txt
+    notes: "DELETE pet answers 200 instead of 204."
+
+  - id: i08
+    kind: signature-change
+    patch: evaluation/impact/petclinic-rest/08-find-visits-signature.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.service.ClinicService#findVisitsByPetId(Integer)"
+      - "org.springframework.samples.petclinic.service.ClinicServiceImpl#findVisitsByPetId(Integer)"
+    failingTests: evaluation/impact/petclinic-rest/08-find-visits-signature.failing.txt
+    notes: "Parameter int -> Integer on the interface and its implementation; base keys end in (int). The callers (one test) still compile through autoboxing, so no test fails, by intent. Expected: SIGNATURE_CHANGED for both. The API_COMPATIBILITY finding should count the test caller."
+
+  - id: i09
+    kind: unused-delete
+    patch: evaluation/impact/petclinic-rest/09-delete-unused-tojson.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.rest.controller.BindingErrorsResponse#toJSON()"
+    failingTests: evaluation/impact/petclinic-rest/09-delete-unused-tojson.failing.txt
+    notes: "Deletes a public method that nothing calls; its imports stay. No test fails, by intent: this case checks precision, so every test recommended here is a false positive."
+
+  - id: i10
+    kind: no-tests
+    patch: evaluation/impact/petclinic-rest/10-root-redirect-no-tests.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.rest.controller.v1.RootRestControllerV1#redirectToSwagger(HttpServletResponse)"
+    failingTests: evaluation/impact/petclinic-rest/10-root-redirect-no-tests.failing.txt
+    expectTestGap: true
+    notes: "The root redirect points to /swagger-ui.html instead of /swagger-ui/index.html. No test covers RootRestControllerV1, so none fails. Expected: a TEST_GAP finding for redirectToSwagger."
+
+  - id: i11
+    kind: condition-removed
+    patch: evaluation/impact/petclinic-rest/11-user-role-prefix.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.service.UserServiceImpl#saveUser(User)"
+    failingTests: evaluation/impact/petclinic-rest/11-user-role-prefix.failing.txt
+    notes: "Roles no longer get the ROLE_ prefix (three lines deleted inside the method). shouldAddUser fails in all four AbstractUserServiceTests subclasses. UserRestControllerV1Tests calls the real service (its @Mock is never injected) but checks no role names, so it still passes."
+
+  - id: i12
+    kind: condition-flip
+    patch: evaluation/impact/petclinic-rest/12-entity-utils-lookup.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.util.EntityUtils#getById(Collection,Class,int)"
+    failingTests: evaluation/impact/petclinic-rest/12-entity-utils-lookup.failing.txt
+    notes: "`&&` -> `||` in the lookup: it returns the first entity of the class. Wide blast radius, 28 failing: AbstractClinicServiceTests calls it directly (6 tests fail in every subclass), and the JDBC repositories use it too (2 more in each JDBC subclass)."
+
+  - id: i13
+    kind: validation-rule
+    patch: evaluation/impact/petclinic-rest/13-first-name-not-required.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.model.Person#firstName"
+    failingTests: evaluation/impact/petclinic-rest/13-first-name-not-required.failing.txt
+    notes: "@NotEmpty removed from the Person.firstName field: one deleted annotation line, nothing added. The validation test fails. The field is reached by its getter and setter, not by a call."
+
+  - id: i14
+    kind: repository-query
+    patch: evaluation/impact/petclinic-rest/14-delete-pet-keeps-visits.patch
+    expectedChangedSymbols:
+      - "org.springframework.samples.petclinic.repository.springdatajpa.SpringDataPetRepositoryImpl#delete(Pet)"
+    failingTests: evaluation/impact/petclinic-rest/14-delete-pet-keeps-visits.failing.txt
+    notes: "Spring Data pet delete no longer deletes the pet's visits first. A behaviour change that no test catches: shouldDeletePet deletes pet 1, which has no visits (sample data), so the visits foreign key never triggers. Kept on purpose, as the suite's blind spot; recommending ClinicServiceSpringDataJpaTests#shouldDeletePet is right even though it passes."
