@@ -1,4 +1,5 @@
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { IndexDialog } from './index-dialog';
@@ -9,7 +10,7 @@ import { RevisionTable } from './revision-table';
 /** `/projects/:projectId`: the project, its revisions, and indexing (FE-6: talks to the store, children present). */
 @Component({
   selector: 'dm-project-page',
-  imports: [ButtonDirective, ProgressSpinner, IndexDialog, JobProgress, RevisionTable],
+  imports: [RouterLink, ButtonDirective, ProgressSpinner, IndexDialog, JobProgress, RevisionTable],
   template: `
     @if (store.loading()) {
       <div class="state" role="status">
@@ -25,7 +26,14 @@ import { RevisionTable } from './revision-table';
       <section aria-labelledby="project-heading">
         <div class="toolbar">
           <h2 id="project-heading">{{ project.name }}</h2>
-          <button pButton type="button" (click)="indexDialogOpen.set(true)">Index</button>
+          <div class="actions">
+            @if (readyCount() >= 1) {
+              <a pButton [outlined]="true" [routerLink]="['/projects', projectId(), 'analyses', 'new']"
+                >Analyze a change</a
+              >
+            }
+            <button pButton type="button" (click)="indexDialogOpen.set(true)">Index</button>
+          </div>
         </div>
         <p class="source">
           {{ project.sourceType === 'LOCAL' ? 'Local folder' : 'Public Git' }}:
@@ -64,6 +72,10 @@ import { RevisionTable } from './revision-table';
       align-items: center;
       justify-content: space-between;
     }
+    .actions {
+      display: flex;
+      gap: 0.5rem;
+    }
     .state {
       display: flex;
       align-items: center;
@@ -80,6 +92,7 @@ export class ProjectPage {
 
   protected readonly store = inject(ProjectStore);
   protected readonly indexDialogOpen = signal(false);
+  protected readonly readyCount = computed(() => this.store.revisions().filter((r) => r.status === 'READY').length);
 
   constructor() {
     effect(() => {

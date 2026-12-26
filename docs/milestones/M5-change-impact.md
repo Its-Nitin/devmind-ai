@@ -32,7 +32,7 @@ Corrections from the code as built: migrations are `V10`/`V11` (`V9` is `evaluat
 | 8 | LLM (INFERRED) findings: prompt, validation, dedup | `feat/impact-inferred-findings` | 2–3 h | ☑ |
 | 9 | Analysis schema, job handler, endpoints | `feat/impact-api` | 2 h | ☑ |
 | 10 | Mutation ground truth (patches + recorder) | `eval/impact-ground-truth` | 2–3 h | ☑ |
-| 11 | UI: analysis form, report, impact graph | `feat/fe-impact` | 3–4 h | ☐ |
+| 11 | UI: analysis form, report, impact graph | `feat/fe-impact` | 3–4 h | ☑ |
 | 12 | Impact evaluation run + close out | `eval/impact-baseline` | 1–2 h | ☐ |
 
 ---
@@ -581,6 +581,32 @@ Idempotency key = `baseRevisionId + headRevisionId + configHash`. Revision IDs a
 4. **Tests:** badge rendering; grouping; graph data mapping (pure function, from the API to Cytoscape elements); the truncation notice.
 
 **Done when:** an analysis in the browser shows all sections, and every link opens the right lines.
+
+**As built (2026-12-26):** `frontend/src/app/features/impact/`, lazy-loaded, with no backend change.
+- **Routes:** `/projects/:projectId/analyses/new` and `/projects/:projectId/analyses/:analysisId`. The plan had `/analyses/:analysisId`, but `AnalysisResponse` has no project ID, and the explorer links need it. Nesting under the project follows the chat route and needs no API change.
+- **Entry point:** the project page shows "Analyze a change" once a revision is READY.
+- **Form:**
+  - Two text fields with a `<datalist>` of the READY revisions, so a revision can be picked or any ref typed. The newest pair is the default (second-newest as base).
+  - Checks: required, at most 200 characters, and head different from base.
+  - A refused submit (409 `revision-not-ready`, 404) is toasted with the server's reason.
+  - It then polls the job and shows the phase and `done / total`. On SUCCEEDED it opens the report. On FAILED it explains the error code and links to the report.
+- **Report:**
+  - While the analysis is QUEUED or RUNNING, the report polls `GET /api/analyses/{id}`. Once it has SUCCEEDED, it loads the findings and the graph. Each of those sections fails and retries on its own.
+  - It has states for 404 (not found or not yours), FAILED and any other error (FE-10).
+  - **Summary:**
+    - commits, counts, the model's status and duration;
+    - a boxed "What this analysis could not see" with the API's unknowns, plus a fixed "Frontend not analyzed" item;
+    - warnings, the changed symbols no test reaches, and the changed files.
+  - **Changed symbols:** a table that links each symbol to its side's revision. A deleted symbol's side is BASE.
+  - **Findings:** grouped HIGH → LOW, each with a VERIFIED or INFERRED text badge (FE-11) and its category and confidence. Each expands to its rationale (as text), its checks and its evidence links.
+  - **Tests to run:** each test links to its head lines and expands to every reason. A REACHES reason shows the server's path (`Test#t() -CALLS-> …`).
+  - **Graph:**
+    - Cytoscape with dagre, changed symbols on the left. Node shape follows kind; changed nodes have a thick outline and tests a double one. Edge line style follows provenance. There's a text legend.
+    - Clicking a node opens its code. The same nodes are also listed as text with buttons, because a canvas isn't accessible.
+    - A notice appears when `truncated` is set.
+    - Cytoscape and dagre load on first draw, through the `GRAPH_RENDERER` token, so they stay out of every other bundle: lazy chunks of 121 kB and 15 kB transfer. The initial bundle is unchanged at 663.56 kB.
+- **Tests (31 new):** `toElements` (shapes, line styles, classes, dropped stray and repeated edges); severity grouping, `codeLink` and `shortKey`; `FindingList` (badges in words, group order, rationale as text, evidence `href`); `ImpactGraph` with a stub renderer (draw, click, truncation notice, text list, legend, empty state, draw failure, destroy); `ReportStore` (poll to SUCCEEDED, then findings and graph, FAILED, 404, 500, graph retry); `AnalysisFormStore` (READY filter, POST and job polling, 409, lost job).
+- **Not checked here:** the browser "Done when" needs the stack with two indexed PetClinic revisions, and is left to the owner. A headless Cytoscape run checked the stylesheet and the dagre direction.
 
 ## Step 12 — Impact evaluation + close out (1–2 h)
 

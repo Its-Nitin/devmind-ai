@@ -20,6 +20,11 @@ export const routes: Routes = [
     loadChildren: () => import('./features/chat/chat.routes').then((m) => m.chatRoutes),
   },
   {
+    path: 'projects/:projectId/analyses',
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/impact/impact.routes').then((m) => m.impactRoutes),
+  },
+  {
     path: 'projects/:projectId',
     canActivate: [authGuard],
     loadChildren: () => import('./features/explorer/explorer.routes').then((m) => m.explorerRoutes),

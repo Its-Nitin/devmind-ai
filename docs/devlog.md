@@ -1066,3 +1066,17 @@ Code for tracker step 1 is in; the step isn't ticked yet (see "Still open").
   - Five of 14 cases fail only under concrete subclasses of abstract test classes. The step 12 matcher's inherited-test rule decides most of the recall.
 - **Deviations from the plan's sketch (recorded in the plan):** `record.ps1` refuses a dirty clone, restores the clone's branch, clears old Surefire reports, stops when a run leaves none, and writes UTF-8 without BOM. The dataset adds `kind` and `expectTestGap`.
 - **Left for step 12:** creating the head revision automatically, in `--devmind.evaluation.mode=impact`.
+
+## 2026-12-26 — M5 (step 11): impact UI
+- **Built:**
+  - `features/impact`: the analysis form (`/projects/:projectId/analyses/new`), and the report (`/projects/:projectId/analyses/:analysisId`) with summary, changed symbols, findings, tests to run and impact graph.
+  - An "Analyze a change" link on the project page.
+  - Dependencies `cytoscape` and `cytoscape-dagre` (ADR-0014), plus `@types/cytoscape-dagre`.
+  - As-built notes are in the M5 plan, step 11.
+- **Measured:** frontend format, lint, **99 tests** (68 + 31 new) and build green. The initial bundle is unchanged at 663.56 kB, still over the 500 kB warning budget from M1. Cytoscape (121 kB transfer) and dagre (15 kB) are lazy chunks that load on the graph's first draw.
+- **Deviation:** the report lives under its project, not at `/analyses/:analysisId`. `AnalysisResponse` has no project ID, and the explorer links need one. This needs no API change.
+- **Found, not fixed (outside this step):**
+  - **Missing 200 responses in the contract.** `backend/openapi.json` has no 200 response for the analysis GETs, the revision file and symbol reads, chat or retrieve. Every `@ApiResponse` on those methods covers an error, and springdoc then leaves out the default 200. The response schemas are still generated, so the frontend's types work. Adding `@ApiResponse(responseCode = "200")` is a separate contract fix.
+  - **Flaky chat test.** One full test run reported an unhandled error from `chat-page.spec.ts`: CodeMirror measures in `requestAnimationFrame`, and jsdom has no `Range.getClientRects`. The next five runs were clean, and so were two runs without the new specs. It depends on load, so CI could hit it.
+  - **Missing `visually-hidden` class.** `revision-table.ts` uses it, but it's only defined in `project-list.scss`, so the revisions table's caption shows. The new table defines its own.
+- **For the owner:** this step is done when an analysis in the browser shows every section, and every link (changed symbols, evidence, tests, graph nodes) opens the right lines.
