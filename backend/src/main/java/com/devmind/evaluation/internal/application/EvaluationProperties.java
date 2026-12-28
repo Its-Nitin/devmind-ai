@@ -32,7 +32,8 @@ import org.springframework.validation.annotation.Validated;
  * @param reportsDirectory where the JSON and Markdown reports go
  * @param repositoryRoot the DevMind checkout, whose HEAD the report records
  * @param indexTimeout how long to wait for a missing revision to be indexed
- * @param indexPollInterval how often to check on that index job
+ * @param indexPollInterval how often to check on that index job, and on an impact run's analysis
+ * @param analysisTimeout how long an impact run waits for one analysis to finish
  * @param pricing token prices for the QA report's estimated cost
  * @param reviewFile for {@code qa-review-summary}: the filled-in review file a QA run wrote next to its report
  */
@@ -50,6 +51,7 @@ record EvaluationProperties(
         @NotBlank String repositoryRoot,
         @NotNull @DurationMin(seconds = 1) Duration indexTimeout,
         @NotNull @DurationMin(millis = 1) Duration indexPollInterval,
+        @NotNull @DurationMin(seconds = 1) Duration analysisTimeout,
         @NotNull @Valid Pricing pricing,
         @Nullable String reviewFile) {
 
@@ -97,14 +99,18 @@ record EvaluationProperties(
     /** Report labels: safe in file names and in {@code evaluation_run.config_name}'s CHECK constraint. */
     static final String CONFIG_NAME = "^[a-z0-9][a-z0-9-]{0,62}$";
 
-    /** What a run evaluates. Impact (M5) comes later. */
+    /** What a run evaluates. */
     enum Mode {
         /** Retrieval metrics (M3). */
         RETRIEVAL,
         /** Answers, citations, abstention and injection resistance (M4); writes a review file to fill in. */
         QA,
         /** Reads a filled-in review file and writes the manual metrics next to its report (M4). */
-        QA_REVIEW_SUMMARY
+        QA_REVIEW_SUMMARY,
+        /** Changed symbols, recommended tests and findings against mutation ground truth (M5); writes a review file. */
+        IMPACT,
+        /** Reads a filled-in impact review file and writes risk-finding precision next to its report (M5). */
+        IMPACT_REVIEW_SUMMARY
     }
 
     /**

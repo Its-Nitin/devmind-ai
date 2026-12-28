@@ -1,10 +1,14 @@
 package com.devmind.evaluation.internal.report;
 
+import com.devmind.evaluation.internal.domain.ImpactMarkdownReport;
+import com.devmind.evaluation.internal.domain.ImpactReport;
+import com.devmind.evaluation.internal.domain.ImpactReviewFile;
 import com.devmind.evaluation.internal.domain.MarkdownReport;
 import com.devmind.evaluation.internal.domain.QaMarkdownReport;
 import com.devmind.evaluation.internal.domain.QaReport;
 import com.devmind.evaluation.internal.domain.RetrievalReport;
 import com.devmind.evaluation.internal.domain.ReviewFile;
+import com.devmind.impact.AnalysisReportView;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +18,8 @@ import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -84,6 +90,33 @@ public class ReportFiles {
     }
 
     /**
+     * Writes an impact {@code report}, and a review file with every finding of {@code findingsByCase} and empty
+     * answers, to {@code directory} (M5 step 12).
+     *
+     * @throws UncheckedIOException if a file can't be written, or already exists
+     */
+    public Written write(
+            Path directory, ImpactReport report, Map<String, List<AnalysisReportView.Finding>> findingsByCase) {
+        String base = base(report.header().createdAt(), report.header().configName());
+        ImpactReviewFile review = ImpactReviewFile.skeleton(base + ".json", findingsByCase);
+        return write(directory, base, report, ImpactMarkdownReport.render(report), review);
+    }
+
+    /**
+     * Reads an impact review file.
+     *
+     * @throws UncheckedIOException if it can't be read
+     * @throws tools.jackson.core.JacksonException if it isn't an impact review file in YAML
+     */
+    public ImpactReviewFile readImpactReview(Path file) {
+        try {
+            return yaml.readValue(Files.readString(file, StandardCharsets.UTF_8), ImpactReviewFile.class);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Can't read the review file " + file, ex);
+        }
+    }
+
+    /**
      * Reads a review file.
      *
      * @throws UncheckedIOException if it can't be read
@@ -123,7 +156,7 @@ public class ReportFiles {
         }
     }
 
-    private Written write(Path directory, String base, Object report, String markdown, @Nullable ReviewFile review) {
+    private Written write(Path directory, String base, Object report, String markdown, @Nullable Object review) {
         Path jsonFile = directory.resolve(base + ".json");
         Path markdownFile = directory.resolve(base + ".md");
         Path reviewFile = review == null ? null : directory.resolve(base + REVIEW_SUFFIX);

@@ -10,7 +10,7 @@ devmind:
       directory: ../evaluation/.cache/llm # git-ignored; holds model output, never commit it
   evaluation: # EvaluationProperties; override with --devmind.evaluation.<name>=<value>
     dataset: ../evaluation/datasets/qa-petclinic-rest.yaml # relative to backend/, Maven's working directory
-    mode: retrieval # or qa (M4), or qa-review-summary (reads review-file)
+    mode: retrieval # or qa (M4), qa-review-summary (reads review-file), impact (M5), impact-review-summary
     # review-file: for qa-review-summary, a filled-in <report>.review.yaml that a qa run wrote next to its report
     pricing: # USD per 1M tokens, for the QA report's estimated cost; fill in from the provider's price page.
       input-per-million: 0 # 0: the local model (ADR-0006) costs nothing per token
@@ -22,4 +22,5 @@ devmind:
     reports-directory: ../evaluation/reports
     repository-root: ..
     index-timeout: 2h # a cold PetClinic index embeds ~840 chunks on CPU
-    index-poll-interval: 5s
+    index-poll-interval: 5s # also how often an impact run checks on its analysis
+    analysis-timeout: 30m # one analysis, its model call included; a cold local model may take minutes

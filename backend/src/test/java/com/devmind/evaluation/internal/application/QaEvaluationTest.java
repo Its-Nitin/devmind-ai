@@ -224,6 +224,7 @@ class QaEvaluationTest {
                 temp.toString(),
                 Duration.ofMinutes(1),
                 Duration.ofMillis(10),
+                Duration.ofMinutes(1),
                 new EvaluationProperties.Pricing(0, 0),
                 reviewFile == null ? null : reviewFile.toString());
     }
