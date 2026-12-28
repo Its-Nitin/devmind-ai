@@ -1,0 +1,1874 @@
+{
+  "header" : {
+    "devmindCommit" : "47464dcfc6eba8e5010a2419981a8bd0e582c462",
+    "devmindDirty" : true,
+    "createdAt" : "2026-12-27T05:42:55.610706600Z",
+    "mode" : "IMPACT",
+    "configName" : "impact",
+    "dataset" : "../evaluation/datasets/impact-petclinic-rest.yaml",
+    "datasetVersion" : 2,
+    "datasetSha256" : "36d72abbcd02218a8b8a8b059a9a502d3c29b259278c0e3d2cfc1ae6f6af0d67",
+    "target" : "petclinic-rest",
+    "baseRevision" : "5180cc9bd0163393c4e628bedc1bc4c27cfaab1b",
+    "chatModel" : "qwen2.5-coder:7b",
+    "pricing" : {
+      "inputPerMillion" : 0.0,
+      "outputPerMillion" : 0.0
+    },
+    "complete" : true
+  },
+  "summary" : {
+    "cases" : 14,
+    "completed" : 14,
+    "changed" : {
+      "expected" : 15,
+      "predicted" : 16,
+      "matched" : 15,
+      "precision" : 0.9375,
+      "recall" : 1.0
+    },
+    "tests" : {
+      "method" : {
+        "expected" : 48,
+        "predicted" : 27,
+        "matched" : 40,
+        "precision" : 1.4814814814814814,
+        "recall" : 0.8333333333333334
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 27,
+        "matched" : 14,
+        "precision" : 0.5185185185185185,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 20,
+        "predicted" : 0,
+        "matched" : 16,
+        "precision" : null,
+        "recall" : 0.8
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 48,
+          "predicted" : 20,
+          "matched" : 26,
+          "precision" : 1.3,
+          "recall" : 0.5416666666666666
+        },
+        "MEDIUM" : {
+          "expected" : 48,
+          "predicted" : 27,
+          "matched" : 40,
+          "precision" : 1.4814814814814814,
+          "recall" : 0.8333333333333334
+        },
+        "LOW" : {
+          "expected" : 48,
+          "predicted" : 27,
+          "matched" : 40,
+          "precision" : 1.4814814814814814,
+          "recall" : 0.8333333333333334
+        }
+      }
+    },
+    "testsByKind" : {
+      "condition-flip" : {
+        "method" : {
+          "expected" : 36,
+          "predicted" : 10,
+          "matched" : 32,
+          "precision" : 3.2,
+          "recall" : 0.8888888888888888
+        },
+        "precision" : {
+          "expected" : 0,
+          "predicted" : 10,
+          "matched" : 8,
+          "precision" : 0.8,
+          "recall" : null
+        },
+        "classLevel" : {
+          "expected" : 8,
+          "predicted" : 0,
+          "matched" : 8,
+          "precision" : null,
+          "recall" : 1.0
+        },
+        "byConfidence" : {
+          "HIGH" : {
+            "expected" : 36,
+            "predicted" : 7,
+            "matched" : 24,
+            "precision" : 3.4285714285714284,
+            "recall" : 0.6666666666666666
+          },
+          "MEDIUM" : {
+            "expected" : 36,
+            "predicted" : 10,
+            "matched" : 32,
+            "precision" : 3.2,
+            "recall" : 0.8888888888888888
+          },
+          "LOW" : {
+            "expected" : 36,
+            "predicted" : 10,
+            "matched" : 32,
+            "precision" : 3.2,
+            "recall" : 0.8888888888888888
+          }
+        }
+      },
+      "validation-rule" : {
+        "method" : {
+          "expected" : 2,
+          "predicted" : 5,
+          "matched" : 1,
+          "precision" : 0.2,
+          "recall" : 0.5
+        },
+        "precision" : {
+          "expected" : 0,
+          "predicted" : 5,
+          "matched" : 2,
+          "precision" : 0.4,
+          "recall" : null
+        },
+        "classLevel" : {
+          "expected" : 2,
+          "predicted" : 0,
+          "matched" : 1,
+          "precision" : null,
+          "recall" : 0.5
+        },
+        "byConfidence" : {
+          "HIGH" : {
+            "expected" : 2,
+            "predicted" : 4,
+            "matched" : 1,
+            "precision" : 0.25,
+            "recall" : 0.5
+          },
+          "MEDIUM" : {
+            "expected" : 2,
+            "predicted" : 5,
+            "matched" : 1,
+            "precision" : 0.2,
+            "recall" : 0.5
+          },
+          "LOW" : {
+            "expected" : 2,
+            "predicted" : 5,
+            "matched" : 1,
+            "precision" : 0.2,
+            "recall" : 0.5
+          }
+        }
+      },
+      "repository-query" : {
+        "method" : {
+          "expected" : 3,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "precision" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "classLevel" : {
+          "expected" : 3,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "byConfidence" : {
+          "HIGH" : {
+            "expected" : 3,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : 0.0
+          },
+          "MEDIUM" : {
+            "expected" : 3,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : 0.0
+          },
+          "LOW" : {
+            "expected" : 3,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : 0.0
+          }
+        }
+      },
+      "dto-mapping" : {
+        "method" : {
+          "expected" : 1,
+          "predicted" : 8,
+          "matched" : 1,
+          "precision" : 0.125,
+          "recall" : 1.0
+        },
+        "precision" : {
+          "expected" : 0,
+          "predicted" : 8,
+          "matched" : 1,
+          "precision" : 0.125,
+          "recall" : null
+        },
+        "classLevel" : {
+          "expected" : 1,
+          "predicted" : 0,
+          "matched" : 1,
+          "precision" : null,
+          "recall" : 1.0
+        },
+        "byConfidence" : {
+          "HIGH" : {
+            "expected" : 1,
+            "predicted" : 8,
+            "matched" : 1,
+            "precision" : 0.125,
+            "recall" : 1.0
+          },
+          "MEDIUM" : {
+            "expected" : 1,
+            "predicted" : 8,
+            "matched" : 1,
+            "precision" : 0.125,
+            "recall" : 1.0
+          },
+          "LOW" : {
+            "expected" : 1,
+            "predicted" : 8,
+            "matched" : 1,
+            "precision" : 0.125,
+            "recall" : 1.0
+          }
+        }
+      },
+      "status-code" : {
+        "method" : {
+          "expected" : 2,
+          "predicted" : 2,
+          "matched" : 2,
+          "precision" : 1.0,
+          "recall" : 1.0
+        },
+        "precision" : {
+          "expected" : 0,
+          "predicted" : 2,
+          "matched" : 2,
+          "precision" : 1.0,
+          "recall" : null
+        },
+        "classLevel" : {
+          "expected" : 2,
+          "predicted" : 0,
+          "matched" : 2,
+          "precision" : null,
+          "recall" : 1.0
+        },
+        "byConfidence" : {
+          "HIGH" : {
+            "expected" : 2,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : 0.0
+          },
+          "MEDIUM" : {
+            "expected" : 2,
+            "predicted" : 2,
+            "matched" : 2,
+            "precision" : 1.0,
+            "recall" : 1.0
+          },
+          "LOW" : {
+            "expected" : 2,
+            "predicted" : 2,
+            "matched" : 2,
+            "precision" : 1.0,
+            "recall" : 1.0
+          }
+        }
+      },
+      "signature-change" : {
+        "method" : {
+          "expected" : 0,
+          "predicted" : 1,
+          "matched" : 0,
+          "precision" : 0.0,
+          "recall" : null
+        },
+        "precision" : {
+          "expected" : 0,
+          "predicted" : 1,
+          "matched" : 0,
+          "precision" : 0.0,
+          "recall" : null
+        },
+        "classLevel" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "byConfidence" : {
+          "HIGH" : {
+            "expected" : 0,
+            "predicted" : 1,
+            "matched" : 0,
+            "precision" : 0.0,
+            "recall" : null
+          },
+          "MEDIUM" : {
+            "expected" : 0,
+            "predicted" : 1,
+            "matched" : 0,
+            "precision" : 0.0,
+            "recall" : null
+          },
+          "LOW" : {
+            "expected" : 0,
+            "predicted" : 1,
+            "matched" : 0,
+            "precision" : 0.0,
+            "recall" : null
+          }
+        }
+      },
+      "unused-delete" : {
+        "method" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "precision" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "classLevel" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "byConfidence" : {
+          "HIGH" : {
+            "expected" : 0,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : null
+          },
+          "MEDIUM" : {
+            "expected" : 0,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : null
+          },
+          "LOW" : {
+            "expected" : 0,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : null
+          }
+        }
+      },
+      "no-tests" : {
+        "method" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "precision" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "classLevel" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "byConfidence" : {
+          "HIGH" : {
+            "expected" : 0,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : null
+          },
+          "MEDIUM" : {
+            "expected" : 0,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : null
+          },
+          "LOW" : {
+            "expected" : 0,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : null
+          }
+        }
+      },
+      "condition-removed" : {
+        "method" : {
+          "expected" : 4,
+          "predicted" : 1,
+          "matched" : 4,
+          "precision" : 4.0,
+          "recall" : 1.0
+        },
+        "precision" : {
+          "expected" : 0,
+          "predicted" : 1,
+          "matched" : 1,
+          "precision" : 1.0,
+          "recall" : null
+        },
+        "classLevel" : {
+          "expected" : 4,
+          "predicted" : 0,
+          "matched" : 4,
+          "precision" : null,
+          "recall" : 1.0
+        },
+        "byConfidence" : {
+          "HIGH" : {
+            "expected" : 4,
+            "predicted" : 0,
+            "matched" : 0,
+            "precision" : null,
+            "recall" : 0.0
+          },
+          "MEDIUM" : {
+            "expected" : 4,
+            "predicted" : 1,
+            "matched" : 4,
+            "precision" : 4.0,
+            "recall" : 1.0
+          },
+          "LOW" : {
+            "expected" : 4,
+            "predicted" : 1,
+            "matched" : 4,
+            "precision" : 4.0,
+            "recall" : 1.0
+          }
+        }
+      }
+    },
+    "testGap" : {
+      "expected" : 1,
+      "flaggedWhenExpected" : 1,
+      "flaggedOtherwise" : 3,
+      "others" : 13
+    },
+    "verifiedFindings" : 11,
+    "inferredFindings" : 9,
+    "meanMillis" : 63517,
+    "maxMillis" : 231335,
+    "inputTokens" : 15404,
+    "outputTokens" : 2398,
+    "cachedCalls" : 0,
+    "estimatedCostUsd" : 0.0
+  },
+  "cases" : [ {
+    "id" : "i01",
+    "kind" : "condition-flip",
+    "headCommit" : "ac9c45c1b6e33861d7e7cd3e6b916daef29e2c91",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 8,
+        "predicted" : 3,
+        "matched" : 8,
+        "precision" : 2.6666666666666665,
+        "recall" : 1.0
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 3,
+        "matched" : 2,
+        "precision" : 0.6666666666666666,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 4,
+        "predicted" : 0,
+        "matched" : 4,
+        "precision" : null,
+        "recall" : 1.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 8,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "MEDIUM" : {
+          "expected" : 8,
+          "predicted" : 3,
+          "matched" : 8,
+          "precision" : 2.6666666666666665,
+          "recall" : 1.0
+        },
+        "LOW" : {
+          "expected" : 8,
+          "predicted" : 3,
+          "matched" : 8,
+          "precision" : 2.6666666666666665,
+          "recall" : 1.0
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.V2RestControllersTests#testGetOwnersPageSuccess()",
+      "granularity" : "METHOD",
+      "confidence" : "MEDIUM",
+      "reasons" : [ "REACHES" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindOwnersPage()",
+      "granularity" : "METHOD",
+      "confidence" : "MEDIUM",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindOwnersPageByLastName()",
+      "granularity" : "METHOD",
+      "confidence" : "MEDIUM",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    } ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "VERIFIED",
+      "category" : "DATA_INTEGRITY",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Transaction boundary change in findOwners"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 66484,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 911,
+      "outputTokens" : 174,
+      "millis" : 66353,
+      "cached" : false
+    }
+  }, {
+    "id" : "i02",
+    "kind" : "validation-rule",
+    "headCommit" : "c2ae723b83f782dd4a5453a51b4859d4e92db97e",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 1,
+        "predicted" : 5,
+        "matched" : 1,
+        "precision" : 0.2,
+        "recall" : 1.0
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 5,
+        "matched" : 2,
+        "precision" : 0.4,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 1,
+        "predicted" : 0,
+        "matched" : 1,
+        "precision" : null,
+        "recall" : 1.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 1,
+          "predicted" : 4,
+          "matched" : 1,
+          "precision" : 0.25,
+          "recall" : 1.0
+        },
+        "MEDIUM" : {
+          "expected" : 1,
+          "predicted" : 5,
+          "matched" : 1,
+          "precision" : 0.2,
+          "recall" : 1.0
+        },
+        "LOW" : {
+          "expected" : 1,
+          "predicted" : 5,
+          "matched" : 1,
+          "precision" : 0.2,
+          "recall" : 1.0
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ {
+      "testSymbolKey" : "org.springframework.validation.PetAgeValidatorTest#shouldReturnFalseWhenBirthDateIsInFuture()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES", "NAMING_CONVENTION" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.validation.PetAgeValidatorTest#shouldReturnFalseWhenBirthDateIsOlderThan50Years()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES", "NAMING_CONVENTION" ],
+      "hit" : true
+    }, {
+      "testSymbolKey" : "org.springframework.validation.PetAgeValidatorTest#shouldReturnTrueWhenBirthDateIsValid()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES", "NAMING_CONVENTION" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.validation.PetAgeValidatorTest#shouldReturnTrueWhenBirthDateIsNull()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES", "NAMING_CONVENTION" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.validation.PetAgeValidatorTest",
+      "granularity" : "CLASS",
+      "confidence" : "MEDIUM",
+      "reasons" : [ "NAMING_CONVENTION" ],
+      "hit" : true
+    } ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "INFERRED",
+      "category" : "API_CONTRACT",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Change in validation message may affect client behavior"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 36804,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 701,
+      "outputTokens" : 170,
+      "millis" : 36727,
+      "cached" : false
+    }
+  }, {
+    "id" : "i03",
+    "kind" : "repository-query",
+    "headCommit" : "d10afccfbd2a92bf3e397396b392e1dbb1657268",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 2,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : 0.0
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 2,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : 0.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 2,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "MEDIUM" : {
+          "expected" : 2,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "LOW" : {
+          "expected" : 2,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        }
+      }
+    },
+    "missedTests" : [ "org.springframework.samples.petclinic.service.clinicService.ClinicServiceH2JdbcTests#shouldFindOwnersPageByLastName", "org.springframework.samples.petclinic.service.clinicService.ClinicServiceHsqlJdbcTests#shouldFindOwnersPageByLastName" ],
+    "recommendedTests" : [ ],
+    "testGapExpected" : false,
+    "testGapFlagged" : true,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "VERIFIED",
+      "category" : "TEST_GAP",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "No test reaches findByLastName"
+    }, {
+      "index" : 2,
+      "basis" : "INFERRED",
+      "category" : "DATA_INTEGRITY",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Potential Data Sorting Issue"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 68737,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 1053,
+      "outputTokens" : 186,
+      "millis" : 68659,
+      "cached" : false
+    }
+  }, {
+    "id" : "i04",
+    "kind" : "repository-query",
+    "headCommit" : "dd4b512441f6c847286a0e789e2cac22955ae1ee",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 1,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : 0.0
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 1,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : 0.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 1,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "MEDIUM" : {
+          "expected" : 1,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "LOW" : {
+          "expected" : 1,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        }
+      }
+    },
+    "missedTests" : [ "org.springframework.samples.petclinic.service.clinicService.ClinicServiceSpringDataJpaTests#shouldFindOwnersPage" ],
+    "recommendedTests" : [ ],
+    "testGapExpected" : false,
+    "testGapFlagged" : true,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "VERIFIED",
+      "category" : "TEST_GAP",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "No test reaches findAll"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 51291,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 983,
+      "outputTokens" : 147,
+      "millis" : 51212,
+      "cached" : false
+    }
+  }, {
+    "id" : "i05",
+    "kind" : "dto-mapping",
+    "headCommit" : "b1cea95ab778c48ec57c4ce3cab11d5b34000cdb",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 1,
+        "predicted" : 8,
+        "matched" : 1,
+        "precision" : 0.125,
+        "recall" : 1.0
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 8,
+        "matched" : 1,
+        "precision" : 0.125,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 1,
+        "predicted" : 0,
+        "matched" : 1,
+        "precision" : null,
+        "recall" : 1.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 1,
+          "predicted" : 8,
+          "matched" : 1,
+          "precision" : 0.125,
+          "recall" : 1.0
+        },
+        "MEDIUM" : {
+          "expected" : 1,
+          "predicted" : 8,
+          "matched" : 1,
+          "precision" : 0.125,
+          "recall" : 1.0
+        },
+        "LOW" : {
+          "expected" : 1,
+          "predicted" : 8,
+          "matched" : 1,
+          "precision" : 0.125,
+          "recall" : 1.0
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.VisitRestControllerV1Tests#testCreateVisitSuccess()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.VisitRestControllerV1Tests#testCreateVisitError()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.VisitRestControllerV1Tests#testCreateVisitWithoutDateShouldReturnBadRequest()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.VisitRestControllerV1Tests#testUpdateVisitSuccess()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.VisitRestControllerV1Tests#testUpdateVisitError()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.VisitRestControllerV1Tests#testUpdateVisitWithoutDateShouldReturnBadRequest()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.VisitRestControllerV1Tests#testDeleteVisitSuccess()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.VisitRestControllerV1Tests#testDeleteVisitError()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : false
+    } ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "INFERRED",
+      "category" : "API_CONTRACT",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Potential API Inconsistency"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 74046,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 1419,
+      "outputTokens" : 226,
+      "millis" : 73960,
+      "cached" : false
+    }
+  }, {
+    "id" : "i06",
+    "kind" : "status-code",
+    "headCommit" : "9450588be7c6c5b5922530b893de7641ca131b4a",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 1,
+        "predicted" : 1,
+        "matched" : 1,
+        "precision" : 1.0,
+        "recall" : 1.0
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 1,
+        "matched" : 1,
+        "precision" : 1.0,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 1,
+        "predicted" : 0,
+        "matched" : 1,
+        "precision" : null,
+        "recall" : 1.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 1,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "MEDIUM" : {
+          "expected" : 1,
+          "predicted" : 1,
+          "matched" : 1,
+          "precision" : 1.0,
+          "recall" : 1.0
+        },
+        "LOW" : {
+          "expected" : 1,
+          "predicted" : 1,
+          "matched" : 1,
+          "precision" : 1.0,
+          "recall" : 1.0
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.OwnerRestControllerV1Tests",
+      "granularity" : "CLASS",
+      "confidence" : "MEDIUM",
+      "reasons" : [ "NAMING_CONVENTION" ],
+      "hit" : true
+    } ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "VERIFIED",
+      "category" : "SECURITY",
+      "severity" : "HIGH",
+      "confidence" : "HIGH",
+      "title" : "Security-sensitive change in addOwner"
+    }, {
+      "index" : 2,
+      "basis" : "INFERRED",
+      "category" : "API_CONTRACT",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "HTTP Status Code Change"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES", "HTTP_MAPPING_NOT_INDEXED" ],
+    "durationMillis" : 34893,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 596,
+      "outputTokens" : 175,
+      "millis" : 34822,
+      "cached" : false
+    }
+  }, {
+    "id" : "i07",
+    "kind" : "status-code",
+    "headCommit" : "8c8c877749c68a6a364740885cf00d7783cd764d",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 1,
+        "predicted" : 1,
+        "matched" : 1,
+        "precision" : 1.0,
+        "recall" : 1.0
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 1,
+        "matched" : 1,
+        "precision" : 1.0,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 1,
+        "predicted" : 0,
+        "matched" : 1,
+        "precision" : null,
+        "recall" : 1.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 1,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "MEDIUM" : {
+          "expected" : 1,
+          "predicted" : 1,
+          "matched" : 1,
+          "precision" : 1.0,
+          "recall" : 1.0
+        },
+        "LOW" : {
+          "expected" : 1,
+          "predicted" : 1,
+          "matched" : 1,
+          "precision" : 1.0,
+          "recall" : 1.0
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ {
+      "testSymbolKey" : "org.springframework.samples.petclinic.rest.controller.PetRestControllerV1Tests",
+      "granularity" : "CLASS",
+      "confidence" : "MEDIUM",
+      "reasons" : [ "NAMING_CONVENTION" ],
+      "hit" : true
+    } ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "VERIFIED",
+      "category" : "SECURITY",
+      "severity" : "HIGH",
+      "confidence" : "HIGH",
+      "title" : "Security-sensitive change in deletePet"
+    }, {
+      "index" : 2,
+      "basis" : "INFERRED",
+      "category" : "API_CONTRACT",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Change in HTTP status code in deletePet method"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES", "HTTP_MAPPING_NOT_INDEXED" ],
+    "durationMillis" : 40167,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 550,
+      "outputTokens" : 211,
+      "millis" : 40098,
+      "cached" : false
+    }
+  }, {
+    "id" : "i08",
+    "kind" : "signature-change",
+    "headCommit" : "f417fa0ddb374d90ee08ae0c07825cc23176a2f2",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 2,
+      "predicted" : 2,
+      "matched" : 2,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 0,
+        "predicted" : 1,
+        "matched" : 0,
+        "precision" : 0.0,
+        "recall" : null
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 1,
+        "matched" : 0,
+        "precision" : 0.0,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 0,
+          "predicted" : 1,
+          "matched" : 0,
+          "precision" : 0.0,
+          "recall" : null
+        },
+        "MEDIUM" : {
+          "expected" : 0,
+          "predicted" : 1,
+          "matched" : 0,
+          "precision" : 0.0,
+          "recall" : null
+        },
+        "LOW" : {
+          "expected" : 0,
+          "predicted" : 1,
+          "matched" : 0,
+          "precision" : 0.0,
+          "recall" : null
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindVisitsByPetId()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES", "REACHES" ],
+      "hit" : false
+    } ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "VERIFIED",
+      "category" : "API_COMPATIBILITY",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Public findVisitsByPetId signature changed with 1 caller(s)"
+    }, {
+      "index" : 2,
+      "basis" : "VERIFIED",
+      "category" : "DATA_INTEGRITY",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Transaction boundary change in findVisitsByPetId"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 54768,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 1015,
+      "outputTokens" : 167,
+      "millis" : 54664,
+      "cached" : false
+    }
+  }, {
+    "id" : "i09",
+    "kind" : "unused-delete",
+    "headCommit" : "b98ca7959bb938cc9f49daf9c3788c92c51cfd9e",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 2,
+      "matched" : 1,
+      "precision" : 0.5,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ "org.springframework.samples.petclinic.rest.controller.BindingErrorsResponse" ],
+    "tests" : {
+      "method" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "MEDIUM" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "LOW" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "INFERRED",
+      "category" : "API_CONTRACT",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Potential API Incompatibility"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 54833,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 1091,
+      "outputTokens" : 168,
+      "millis" : 54758,
+      "cached" : false
+    }
+  }, {
+    "id" : "i10",
+    "kind" : "no-tests",
+    "headCommit" : "a2aa74f8df0e610761ff5c3a967b6b7926cebb2d",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "MEDIUM" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "LOW" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ ],
+    "testGapExpected" : true,
+    "testGapFlagged" : true,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "VERIFIED",
+      "category" : "API_CONTRACT",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "HTTP endpoint redirectToSwagger changed"
+    }, {
+      "index" : 2,
+      "basis" : "VERIFIED",
+      "category" : "TEST_GAP",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "No test reaches redirectToSwagger"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 45875,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 569,
+      "outputTokens" : 159,
+      "millis" : 45807,
+      "cached" : false
+    }
+  }, {
+    "id" : "i11",
+    "kind" : "condition-removed",
+    "headCommit" : "ba3c893f6faf81be6f93d1fec2624140e498e9d9",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 4,
+        "predicted" : 1,
+        "matched" : 4,
+        "precision" : 4.0,
+        "recall" : 1.0
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 1,
+        "matched" : 1,
+        "precision" : 1.0,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 4,
+        "predicted" : 0,
+        "matched" : 4,
+        "precision" : null,
+        "recall" : 1.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 4,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "MEDIUM" : {
+          "expected" : 4,
+          "predicted" : 1,
+          "matched" : 4,
+          "precision" : 4.0,
+          "recall" : 1.0
+        },
+        "LOW" : {
+          "expected" : 4,
+          "predicted" : 1,
+          "matched" : 4,
+          "precision" : 4.0,
+          "recall" : 1.0
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.userService.AbstractUserServiceTests#shouldAddUser()",
+      "granularity" : "METHOD",
+      "confidence" : "MEDIUM",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    } ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "VERIFIED",
+      "category" : "DATA_INTEGRITY",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Transaction boundary change in saveUser"
+    }, {
+      "index" : 2,
+      "basis" : "INFERRED",
+      "category" : "SECURITY",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Potential Role Name Manipulation"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 47257,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 803,
+      "outputTokens" : 162,
+      "millis" : 47182,
+      "cached" : false
+    }
+  }, {
+    "id" : "i12",
+    "kind" : "condition-flip",
+    "headCommit" : "781d2b7585c59e18ae57cfaa60136eeb3d7da63f",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 28,
+        "predicted" : 7,
+        "matched" : 24,
+        "precision" : 3.4285714285714284,
+        "recall" : 0.8571428571428571
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 7,
+        "matched" : 6,
+        "precision" : 0.8571428571428571,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 4,
+        "predicted" : 0,
+        "matched" : 4,
+        "precision" : null,
+        "recall" : 1.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 28,
+          "predicted" : 7,
+          "matched" : 24,
+          "precision" : 3.4285714285714284,
+          "recall" : 0.8571428571428571
+        },
+        "MEDIUM" : {
+          "expected" : 28,
+          "predicted" : 7,
+          "matched" : 24,
+          "precision" : 3.4285714285714284,
+          "recall" : 0.8571428571428571
+        },
+        "LOW" : {
+          "expected" : 28,
+          "predicted" : 7,
+          "matched" : 24,
+          "precision" : 3.4285714285714284,
+          "recall" : 0.8571428571428571
+        }
+      }
+    },
+    "missedTests" : [ "org.springframework.samples.petclinic.service.clinicService.ClinicServiceH2JdbcTests#shouldFindPetWithCorrectId", "org.springframework.samples.petclinic.service.clinicService.ClinicServiceH2JdbcTests#shouldFindSingleOwnerWithPet", "org.springframework.samples.petclinic.service.clinicService.ClinicServiceHsqlJdbcTests#shouldFindPetWithCorrectId", "org.springframework.samples.petclinic.service.clinicService.ClinicServiceHsqlJdbcTests#shouldFindSingleOwnerWithPet" ],
+    "recommendedTests" : [ {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldInsertPetIntoDatabaseAndGenerateId()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : false
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindVets()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindAllPets()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindAllVisits()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindAllOwners()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindAllPetTypes()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    }, {
+      "testSymbolKey" : "org.springframework.samples.petclinic.service.clinicService.AbstractClinicServiceTests#shouldFindAllSpecialtys()",
+      "granularity" : "METHOD",
+      "confidence" : "HIGH",
+      "reasons" : [ "REACHES" ],
+      "hit" : true
+    } ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "INFERRED",
+      "category" : "BROKEN_REFERENCE",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Potential broken reference due to changed condition"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 231335,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 4513,
+      "outputTokens" : 171,
+      "millis" : 231233,
+      "cached" : false
+    }
+  }, {
+    "id" : "i13",
+    "kind" : "validation-rule",
+    "headCommit" : "246111fb5d06cf18b05c083b8df3fdddf610004d",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 1,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : 0.0
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 1,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : 0.0
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 1,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "MEDIUM" : {
+          "expected" : 1,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        },
+        "LOW" : {
+          "expected" : 1,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : 0.0
+        }
+      }
+    },
+    "missedTests" : [ "org.springframework.samples.petclinic.model.ValidatorTests#shouldNotValidateWhenFirstNameEmpty" ],
+    "recommendedTests" : [ ],
+    "testGapExpected" : false,
+    "testGapFlagged" : false,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "INFERRED",
+      "category" : "API_CONTRACT",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "Potential API Incompatibility"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 34216,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 510,
+      "outputTokens" : 146,
+      "millis" : 34146,
+      "cached" : false
+    }
+  }, {
+    "id" : "i14",
+    "kind" : "repository-query",
+    "headCommit" : "c323095c1524b5cbfe48f17a53624f06ccba255e",
+    "status" : "SUCCEEDED",
+    "error" : null,
+    "changed" : {
+      "expected" : 1,
+      "predicted" : 1,
+      "matched" : 1,
+      "precision" : 1.0,
+      "recall" : 1.0
+    },
+    "missedSymbols" : [ ],
+    "extraSymbols" : [ ],
+    "tests" : {
+      "method" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "precision" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "classLevel" : {
+        "expected" : 0,
+        "predicted" : 0,
+        "matched" : 0,
+        "precision" : null,
+        "recall" : null
+      },
+      "byConfidence" : {
+        "HIGH" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "MEDIUM" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        },
+        "LOW" : {
+          "expected" : 0,
+          "predicted" : 0,
+          "matched" : 0,
+          "precision" : null,
+          "recall" : null
+        }
+      }
+    },
+    "missedTests" : [ ],
+    "recommendedTests" : [ ],
+    "testGapExpected" : false,
+    "testGapFlagged" : true,
+    "findings" : [ {
+      "index" : 1,
+      "basis" : "VERIFIED",
+      "category" : "TEST_GAP",
+      "severity" : "MEDIUM",
+      "confidence" : "HIGH",
+      "title" : "No test reaches delete"
+    } ],
+    "unknowns" : [ "EXCLUDED_FILES" ],
+    "durationMillis" : 48541,
+    "model" : {
+      "status" : "COMPLETED",
+      "model" : "qwen2.5-coder:7b",
+      "inputTokens" : 690,
+      "outputTokens" : 136,
+      "millis" : 48343,
+      "cached" : false
+    }
+  } ]
+}
