@@ -10,11 +10,14 @@
 # affected. Cases with no failing tests: i08 and i09 change no behaviour, i10 changes untested code, and i14 is a
 # behaviour change the suite misses.
 # expectTestGap: true marks the cases whose changed code no test reaches.
-datasetVersion: 1
+# headCommit (version 2, M5 step 12) is the patch applied to baseRevision as one deterministic commit, made by
+# evaluation/impact/prepare-heads.ps1 under refs/devmind-impact/<id>. The same patch gives the same SHA in any clone.
+datasetVersion: 2
 target: petclinic-rest
 baseRevision: 5180cc9bd0163393c4e628bedc1bc4c27cfaab1b
 cases:
   - id: i01
+    headCommit: "ac9c45c1b6e33861d7e7cd3e6b916daef29e2c91"
     kind: condition-flip
     patch: evaluation/impact/petclinic-rest/01-find-owners-null-check.patch
     expectedChangedSymbols:
@@ -23,6 +26,7 @@ cases:
     notes: "`lastName != null` flipped: the paged owner search filters when it shouldn't. Both paged tests fail in all four AbstractClinicServiceTests subclasses."
 
   - id: i02
+    headCommit: "c2ae723b83f782dd4a5453a51b4859d4e92db97e"
     kind: validation-rule
     patch: evaluation/impact/petclinic-rest/02-pet-age-limit.patch
     expectedChangedSymbols:
@@ -31,6 +35,7 @@ cases:
     notes: "Maximum pet age 50 -> 60 years, message included. Caught only by the 51-year boundary test. The validator is wired to the DTOs through generated code in target/, which isn't indexed."
 
   - id: i03
+    headCommit: "d10afccfbd2a92bf3e397396b392e1dbb1657268"
     kind: repository-query
     patch: evaluation/impact/petclinic-rest/03-jdbc-owner-page-order.patch
     expectedChangedSymbols:
@@ -39,6 +44,7 @@ cases:
     notes: "JDBC paged search ORDER BY id -> id DESC. Fails only in the two JDBC subclasses (profile jdbc): the matcher has to map the abstract test to those concrete classes."
 
   - id: i04
+    headCommit: "dd4b512441f6c847286a0e789e2cac22955ae1ee"
     kind: repository-query
     patch: evaluation/impact/petclinic-rest/04-spring-data-owner-count.patch
     expectedChangedSymbols:
@@ -47,6 +53,7 @@ cases:
     notes: "The @Query countQuery of the Spring Data owner page skips id 1: totalElements is 9, not 10. The change is in an annotation of an interface method. Fails only in the Spring Data JPA subclass."
 
   - id: i05
+    headCommit: "b1cea95ab778c48ec57c4ce3cab11d5b34000cdb"
     kind: dto-mapping
     patch: evaluation/impact/petclinic-rest/05-visit-dto-pet-id.patch
     expectedChangedSymbols:
@@ -55,6 +62,7 @@ cases:
     notes: "MapStruct @Mapping pet.id -> petId replaced by ignore. The implementation is generated in target/ and isn't indexed, so callers reach the change only through the mapper interface."
 
   - id: i06
+    headCommit: "9450588be7c6c5b5922530b893de7641ca131b4a"
     kind: status-code
     patch: evaluation/impact/petclinic-rest/06-add-owner-status.patch
     expectedChangedSymbols:
@@ -63,6 +71,7 @@ cases:
     notes: "POST owner answers 200 instead of 201. The controller tests mock ClinicService, so only the controller test class sees it."
 
   - id: i07
+    headCommit: "8c8c877749c68a6a364740885cf00d7783cd764d"
     kind: status-code
     patch: evaluation/impact/petclinic-rest/07-delete-pet-status.patch
     expectedChangedSymbols:
@@ -71,6 +80,7 @@ cases:
     notes: "DELETE pet answers 200 instead of 204."
 
   - id: i08
+    headCommit: "f417fa0ddb374d90ee08ae0c07825cc23176a2f2"
     kind: signature-change
     patch: evaluation/impact/petclinic-rest/08-find-visits-signature.patch
     expectedChangedSymbols:
@@ -80,6 +90,7 @@ cases:
     notes: "Parameter int -> Integer on the interface and its implementation; base keys end in (int). The callers (one test) still compile through autoboxing, so no test fails, by intent. Expected: SIGNATURE_CHANGED for both. The API_COMPATIBILITY finding should count the test caller."
 
   - id: i09
+    headCommit: "b98ca7959bb938cc9f49daf9c3788c92c51cfd9e"
     kind: unused-delete
     patch: evaluation/impact/petclinic-rest/09-delete-unused-tojson.patch
     expectedChangedSymbols:
@@ -88,6 +99,7 @@ cases:
     notes: "Deletes a public method that nothing calls; its imports stay. No test fails, by intent: this case checks precision, so every test recommended here is a false positive."
 
   - id: i10
+    headCommit: "a2aa74f8df0e610761ff5c3a967b6b7926cebb2d"
     kind: no-tests
     patch: evaluation/impact/petclinic-rest/10-root-redirect-no-tests.patch
     expectedChangedSymbols:
@@ -97,6 +109,7 @@ cases:
     notes: "The root redirect points to /swagger-ui.html instead of /swagger-ui/index.html. No test covers RootRestControllerV1, so none fails. Expected: a TEST_GAP finding for redirectToSwagger."
 
   - id: i11
+    headCommit: "ba3c893f6faf81be6f93d1fec2624140e498e9d9"
     kind: condition-removed
     patch: evaluation/impact/petclinic-rest/11-user-role-prefix.patch
     expectedChangedSymbols:
@@ -105,6 +118,7 @@ cases:
     notes: "Roles no longer get the ROLE_ prefix (three lines deleted inside the method). shouldAddUser fails in all four AbstractUserServiceTests subclasses. UserRestControllerV1Tests calls the real service (its @Mock is never injected) but checks no role names, so it still passes."
 
   - id: i12
+    headCommit: "781d2b7585c59e18ae57cfaa60136eeb3d7da63f"
     kind: condition-flip
     patch: evaluation/impact/petclinic-rest/12-entity-utils-lookup.patch
     expectedChangedSymbols:
@@ -113,6 +127,7 @@ cases:
     notes: "`&&` -> `||` in the lookup: it returns the first entity of the class. Wide blast radius, 28 failing: AbstractClinicServiceTests calls it directly (6 tests fail in every subclass), and the JDBC repositories use it too (2 more in each JDBC subclass)."
 
   - id: i13
+    headCommit: "246111fb5d06cf18b05c083b8df3fdddf610004d"
     kind: validation-rule
     patch: evaluation/impact/petclinic-rest/13-first-name-not-required.patch
     expectedChangedSymbols:
@@ -121,6 +136,7 @@ cases:
     notes: "@NotEmpty removed from the Person.firstName field: one deleted annotation line, nothing added. The validation test fails. The field is reached by its getter and setter, not by a call."
 
   - id: i14
+    headCommit: "c323095c1524b5cbfe48f17a53624f06ccba255e"
     kind: repository-query
     patch: evaluation/impact/petclinic-rest/14-delete-pet-keeps-visits.patch
     expectedChangedSymbols:
