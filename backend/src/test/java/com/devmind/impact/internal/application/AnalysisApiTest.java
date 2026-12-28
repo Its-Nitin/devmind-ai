@@ -4,10 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.devmind.identity.internal.application.UserRegistrationService;
+import com.devmind.impact.AnalysisId;
+import com.devmind.impact.AnalysisReportView;
+import com.devmind.impact.AnalysisStatus;
+import com.devmind.impact.ImpactApi;
 import com.devmind.impact.internal.persistence.AnalysisQueries;
 import com.devmind.impact.internal.persistence.AnalysisQueries.RunRow;
 import com.devmind.job.JobId;
 import com.devmind.job.JobOutcome;
+import com.devmind.shared.NotFoundException;
 import com.devmind.support.FakeChatModel;
 import com.devmind.support.IntegrationTest;
 import com.devmind.support.TestProjects;
@@ -62,6 +67,7 @@ class AnalysisApiTest {
     private final AnalysisJobHandler handler;
     private final AnalysisQueries queries;
     private final AnalysisStore store;
+    private final ImpactApi impact;
 
     private SignedInUser owner;
     private OwnedProject project;
@@ -77,7 +83,8 @@ class AnalysisApiTest {
             JsonMapper json,
             AnalysisJobHandler handler,
             AnalysisQueries queries,
-            AnalysisStore store) {
+            AnalysisStore store,
+            ImpactApi impact) {
         this.mvc = mvc;
         this.users = new TestUsers(mvc, registration);
         this.context = context;
@@ -87,6 +94,7 @@ class AnalysisApiTest {
         this.handler = handler;
         this.queries = queries;
         this.store = store;
+        this.impact = impact;
     }
 
     @BeforeEach
@@ -183,6 +191,60 @@ class AnalysisApiTest {
         assertThat(graph).bodyJson().extractingPath("$.nodes[0].role").isEqualTo("CHANGED");
         assertThat(graph).bodyJson().extractingPath("$.nodes[7].role").isEqualTo("IMPACTED");
         assertThat(graph).bodyJson().extractingPath("$.edges").asArray().hasSize(4);
+    }
+
+    @Test
+    void exposesTheFinishedReportToOtherModules() {
+        // Given: an analysis, still queued
+        Started started = read(start(fixture.base(), fixture.head()));
+        AnalysisId id = new AnalysisId(UUID.fromString(started.analysisId()));
+        AnalysisReportView queued = impact.report(project.id(), id);
+        assertThat(queued.status()).isEqualTo(AnalysisStatus.QUEUED);
+        assertThat(queued.changedSymbols()).isEmpty();
+        assertThat(queued.model()).isNull();
+
+        // When: its job runs
+        assertThat(handler.handle(jobContext(started.jobId(), 0))).isEqualTo(JobOutcome.succeeded());
+        AnalysisReportView report = impact.report(project.id(), id);
+
+        // Then: the report, its findings and the model run, enums as names
+        assertThat(report.status()).isEqualTo(AnalysisStatus.SUCCEEDED);
+        assertThat(report.baseSha()).isEqualTo(fixture.base());
+        assertThat(report.headSha()).isEqualTo(fixture.head());
+        assertThat(report.durationMillis()).isNotNull();
+        assertThat(report.changedSymbols())
+                .extracting(AnalysisReportView.ChangedSymbol::changeType)
+                .isNotEmpty()
+                .allMatch(type -> List.of("ADDED", "MODIFIED", "DELETED", "SIGNATURE_CHANGED")
+                        .contains(type));
+        assertThat(report.recommendedTests()).allSatisfy(test -> {
+            assertThat(test.granularity()).isIn("METHOD", "CLASS");
+            assertThat(test.reasons()).isNotEmpty();
+        });
+        assertThat(report.findings())
+                .filteredOn(finding -> finding.basis().equals("INFERRED"))
+                .singleElement()
+                .satisfies(finding -> {
+                    assertThat(finding.title()).isEqualTo("shout adds a public entry point");
+                    assertThat(finding.evidence()).singleElement().asString().startsWith("HEAD:");
+                });
+        AnalysisReportView.ModelRun model = java.util.Objects.requireNonNull(report.model());
+        assertThat(model.status()).isEqualTo("COMPLETED");
+        assertThat(model.model()).isNotBlank();
+        assertThat(model.millis()).isNotNull();
+        assertThat(model.cached()).isFalse();
+    }
+
+    @Test
+    void hidesAnotherProjectsAnalysisFromOtherModules() {
+        // Given
+        Started started = read(start(fixture.base(), fixture.head()));
+        AnalysisId id = new AnalysisId(UUID.fromString(started.analysisId()));
+
+        // When / Then: asked under another project, it doesn't exist
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> impact.report(project.id() + 1000, id))
+                .isInstanceOfSatisfying(
+                        NotFoundException.class, ex -> assertThat(ex.code()).isEqualTo("analysis-not-found"));
     }
 
     @Test

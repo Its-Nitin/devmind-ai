@@ -114,7 +114,12 @@ class RiskAnalyst {
                             0,
                             0,
                             0,
-                            result.callId()),
+                            result.callId(),
+                            result.model(),
+                            result.usage().inputTokens(),
+                            result.usage().outputTokens(),
+                            result.latency().toMillis(),
+                            result.cached()),
                     List.of(UNAVAILABLE + reason(result.outcome())));
         }
         InferredFindings.Result validated = InferredFindings.validate(output, pack.evidence(), input.verified());
@@ -129,7 +134,12 @@ class RiskAnalyst {
                         validated.droppedCitations(),
                         validated.duplicatesOfVerified(),
                         validated.mergedDuplicates(),
-                        result.callId()),
+                        result.callId(),
+                        result.model(),
+                        result.usage().inputTokens(),
+                        result.usage().outputTokens(),
+                        result.latency().toMillis(),
+                        result.cached()),
                 List.of());
     }
 

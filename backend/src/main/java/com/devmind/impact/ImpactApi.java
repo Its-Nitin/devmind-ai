@@ -27,4 +27,11 @@ public interface ImpactApi {
      * @throws com.devmind.shared.NotFoundException ({@code analysis-not-found}) if the project has no such analysis
      */
     AnalysisStatus status(long projectId, AnalysisId id);
+
+    /**
+     * Returns an analysis of the project with its report and findings; the lists are empty until it has SUCCEEDED.
+     *
+     * @throws com.devmind.shared.NotFoundException ({@code analysis-not-found}) if the project has no such analysis
+     */
+    AnalysisReportView report(long projectId, AnalysisId id);
 }

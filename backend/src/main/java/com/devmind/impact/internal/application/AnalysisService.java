@@ -3,12 +3,16 @@ package com.devmind.impact.internal.application;
 import com.devmind.identity.UserId;
 import com.devmind.impact.AnalysisId;
 import com.devmind.impact.AnalysisRef;
+import com.devmind.impact.AnalysisReportView;
 import com.devmind.impact.AnalysisStatus;
 import com.devmind.impact.ImpactApi;
 import com.devmind.impact.internal.domain.AnalysisNotFoundException;
 import com.devmind.impact.internal.domain.Basis;
 import com.devmind.impact.internal.domain.Finding;
+import com.devmind.impact.internal.domain.RecommendedTest;
+import com.devmind.impact.internal.domain.RiskAnalysis;
 import com.devmind.impact.internal.domain.Severity;
+import com.devmind.impact.internal.domain.TestReason;
 import com.devmind.impact.internal.persistence.AnalysisQueries;
 import com.devmind.impact.internal.persistence.AnalysisQueries.NewRun;
 import com.devmind.impact.internal.persistence.AnalysisQueries.RunRow;
@@ -114,6 +118,71 @@ public class AnalysisService implements ImpactApi {
                 .filter(found -> found.projectId() == projectId)
                 .orElseThrow(AnalysisNotFoundException::new);
         return AnalysisStatus.valueOf(run.status());
+    }
+
+    @Override
+    public AnalysisReportView report(long projectId, AnalysisId id) {
+        RunRow run = queries.findByPublicId(id.value())
+                .filter(found -> found.projectId() == projectId)
+                .orElseThrow(AnalysisNotFoundException::new);
+        AnalysisReport report = store.report(run);
+        RiskAnalysis risk = store.summary(run).risk();
+        return new AnalysisReportView(
+                report.status(),
+                report.baseSha(),
+                report.headSha(),
+                report.durationMillis(),
+                report.changed().stream()
+                        .map(symbol -> new AnalysisReportView.ChangedSymbol(
+                                symbol.symbolKey(),
+                                symbol.previousKey(),
+                                symbol.changeType().name(),
+                                symbol.kind().name(),
+                                symbol.side().name(),
+                                symbol.test()))
+                        .toList(),
+                report.recommendedTests().stream().map(AnalysisService::view).toList(),
+                report.untested(),
+                report.impactedSymbols(),
+                report.impactTruncated(),
+                store.findings(run.id(), null, null).stream()
+                        .map(AnalysisService::view)
+                        .toList(),
+                report.unknowns().stream()
+                        .map(unknown ->
+                                new AnalysisReportView.Unknown(unknown.kind().name(), unknown.detail()))
+                        .toList(),
+                report.warnings(),
+                risk == null
+                        ? null
+                        : new AnalysisReportView.ModelRun(
+                                risk.status().name(),
+                                risk.model(),
+                                risk.inputTokens(),
+                                risk.outputTokens(),
+                                risk.modelMillis(),
+                                risk.cached()));
+    }
+
+    private static AnalysisReportView.RecommendedTest view(RecommendedTest test) {
+        return new AnalysisReportView.RecommendedTest(
+                test.testSymbolKey(),
+                test.granularity().name(),
+                test.confidence().name(),
+                test.reasons().stream().map(TestReason::kind).map(Enum::name).toList());
+    }
+
+    private static AnalysisReportView.Finding view(Finding finding) {
+        return new AnalysisReportView.Finding(
+                finding.basis().name(),
+                finding.category().name(),
+                finding.severity().name(),
+                finding.confidence().name(),
+                finding.title(),
+                finding.rationale(),
+                finding.evidence().stream()
+                        .map(ref -> ref.side().name() + ":" + ref.path() + ":" + ref.startLine() + "-" + ref.endLine())
+                        .toList());
     }
 
     /**

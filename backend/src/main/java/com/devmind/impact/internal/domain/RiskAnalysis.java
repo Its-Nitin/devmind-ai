@@ -15,6 +15,11 @@ import org.jspecify.annotations.Nullable;
  * @param duplicatesOfVerified proposed findings dropped as repeats of a VERIFIED finding
  * @param mergedDuplicates proposed findings merged into another
  * @param llmCallId the {@code llm_call} audit row, when a call was made and audited; never sent to clients (API-5)
+ * @param model the model that answered, or the configured one when none did; null when no call was made
+ * @param inputTokens prompt tokens across the call and its repair; null when unknown or no call was made
+ * @param outputTokens generated tokens, likewise
+ * @param modelMillis wall time of the call and its repair; null when no call was made
+ * @param cached whether the answer was replayed from the evaluation response cache (eval profile only)
  */
 public record RiskAnalysis(
         Status status,
@@ -25,7 +30,12 @@ public record RiskAnalysis(
         int droppedCitations,
         int duplicatesOfVerified,
         int mergedDuplicates,
-        @Nullable Long llmCallId) {
+        @Nullable Long llmCallId,
+        @Nullable String model,
+        @Nullable Integer inputTokens,
+        @Nullable Integer outputTokens,
+        @Nullable Long modelMillis,
+        boolean cached) {
 
     /** The outcome of the analysis. */
     public enum Status {
@@ -43,6 +53,7 @@ public record RiskAnalysis(
 
     /** No model call, nothing dropped. */
     public static RiskAnalysis skipped(int diffLeftOut, int impactedLeftOut) {
-        return new RiskAnalysis(Status.SKIPPED, 0, diffLeftOut, impactedLeftOut, 0, 0, 0, 0, null);
+        return new RiskAnalysis(
+                Status.SKIPPED, 0, diffLeftOut, impactedLeftOut, 0, 0, 0, 0, null, null, null, null, null, false);
     }
 }
