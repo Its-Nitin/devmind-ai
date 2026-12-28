@@ -1080,3 +1080,24 @@ Code for tracker step 1 is in; the step isn't ticked yet (see "Still open").
   - **Flaky chat test.** One full test run reported an unhandled error from `chat-page.spec.ts`: CodeMirror measures in `requestAnimationFrame`, and jsdom has no `Range.getClientRects`. The next five runs were clean, and so were two runs without the new specs. It depends on load, so CI could hit it.
   - **Missing `visually-hidden` class.** `revision-table.ts` uses it, but it's only defined in `project-list.scss`, so the revisions table's caption shows. The new table defines its own.
 - **For the owner:** this step is done when an analysis in the browser shows every section, and every link (changed symbols, evidence, tests, graph nodes) opens the right lines.
+
+## 2026-12-26 — M5 (step 12): impact evaluation, built; run pending
+- **Owner decisions (2026-12-26):**
+  - Head commits come from a git-plumbing script, not JGit in the runner, so DevMind never writes to a repository.
+  - They go into the owner's clone as `refs/devmind-impact/iNN`, so the PetClinic project indexes them directly and reuses its base revision.
+  - Evaluation reads the report through a public `ImpactApi.report`, not the impact tables.
+- **Built:**
+  - `evaluation/impact/prepare-heads.ps1`.
+  - Dataset v2 with `headCommit`.
+  - `AnalysisReportView` and `ImpactApi.report`, plus model usage in `RiskAnalysis`.
+  - The `impact` and `impact-review-summary` modes, with `TestMatcher`, `ImpactScorer`, the Markdown report and the review file and summary.
+  - `V12__evaluation_run_impact_mode.sql`.
+  - As-built notes are in the M5 plan, step 12.
+- **Measured:** the head SHAs are deterministic, the same 14 from two fresh clones, and `-Check` passes. The targeted backend tests pass: 38, of which 19 are new or changed.
+- **Matcher rule, fixed before any run:** an abstract base's method covers that method in each concrete subclass, found through head `EXTENDS` edges from the failing test's class. A class-level recommendation covers every method of its class and subclasses. Parameters are ignored.
+- **Left for the owner:**
+  1. Run `prepare-heads.ps1` on `D:/dev/targets/spring-petclinic-rest`.
+  2. Run the impact eval.
+  3. Fill in the review file and run the review summary.
+  4. Commit the report and the summary.
+  5. Then close M5. These exit items are still open: Experiment B and its default, the resolution rate, and the browser checks of steps 9 and 11.

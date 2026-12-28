@@ -48,6 +48,8 @@ Eval (Q&A, M4): the same command plus `--devmind.evaluation.mode=qa` (e.g. `--de
 
 Impact ground truth (M5): `evaluation/impact/record.ps1 -TargetPath <clean clone> -Sha <pinned SHA> [-Offline] [-Only <NN>]` applies each `evaluation/impact/petclinic-rest/NN-*.patch`, runs the target's tests and rewrites `NN-*.failing.txt`. Use a scratch clone (`git clone D:/dev/targets/spring-petclinic-rest <dir>`): the script checks out the SHA and cleans untracked files between patches. About 1 min per patch.
 
+Eval (impact, M5): first make the head commits, `evaluation/impact/prepare-heads.ps1 -TargetPath D:/dev/targets/spring-petclinic-rest -Sha <baseRevision> -Check evaluation/datasets/impact-petclinic-rest.yaml`. It only adds `refs/devmind-impact/iNN` (git plumbing: no checkout, working tree untouched), and the SHAs are deterministic. Then the Q&A eval command with `--devmind.evaluation.mode=impact --devmind.evaluation.dataset=../evaluation/datasets/impact-petclinic-rest.yaml --devmind.evaluation.config-name=impact`. It indexes the base and any missing head, analyzes each base…head (an analysis already done for the pair is reused), and writes `<UTC>-impact.{json,md}`, a `.review.yaml` listing every finding, and an `evaluation_run` row. It exits 1 if an analysis failed. Fill in `actionable` and `relevant`, then run `--devmind.evaluation.mode=impact-review-summary --devmind.evaluation.review-file=../evaluation/reports/<UTC>-impact.review.yaml`.
+
 ## When unsure
 Stop and ask, or write the question in `docs/devlog.md`.
 

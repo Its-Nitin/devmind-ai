@@ -85,7 +85,7 @@ flowchart TB
 | `ai` | Model ports, adapters, prompt registry, `llm_call` audit | `ChatModelPort`, `EmbeddingPort`, `PromptRegistry` |
 | `retrieval` | Lexical/vector/symbol retrievers, fusion, graph expansion | `RetrievalApi`, `Evidence` (with `Via`, M5 step 4), `RetrievalConfig` (with `GraphExpansion`) |
 | `qa` | Chat use case, citation validation, conversations | `QaApi` |
-| `impact` | Diffing, changed symbols, impact traversal (over `indexing`'s graph), test recommendation, findings | `ImpactApi` |
+| `impact` | Diffing, changed symbols, impact traversal (over `indexing`'s graph), test recommendation, findings | `ImpactApi` (`AnalysisReportView` for the impact evaluation, M5 step 12) |
 | `evaluation` | Dataset loading, runners, metrics, reports | `EvaluationRunner` (profile `eval` only) |
 | `agent` *(stretch)* | MCP server, tool registry, bounded loop | — |
 
@@ -355,7 +355,7 @@ Every `{projectId}`-scoped handler and every lookup by `jobId`/`analysisId` goes
 | Dataset | Format | Contents |
 |---|---|---|
 | `evaluation/datasets/qa-<repo>.yaml` | YAML list | `id, category, question, revision, expected: [{path, symbol?, lines?}], mustAbstain, notes` |
-| `evaluation/datasets/impact-<repo>.yaml` | YAML list | `id, patch, expectedChangedSymbols, failingTests (recorded), notes` |
+| `evaluation/datasets/impact-<repo>.yaml` | YAML list | `datasetVersion, target, baseRevision`, then per case `id, headCommit (v2, prepare-heads.ps1), kind, patch, expectedChangedSymbols, failingTests (recorded), notes, expectTestGap?` |
 
 Categories (target counts out of 50 QA): symbol lookup 10 · explanation 10 · cross-file trace 10 · dependency/callers 8 · config/behaviour 4 · abstention 5 · prompt injection 3.
 

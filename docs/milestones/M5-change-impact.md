@@ -625,6 +625,32 @@ Idempotency key = `baseRevisionId + headRevisionId + configHash`. Revision IDs a
    - **Latency** per analysis, and LLM tokens and cost.
 3. Commit the report and the review summary.
 
+**As built (2026-12-26), run still to do.** Owner decisions of 2026-12-26: plumbing script, the owner's clone, a public read model.
+- **Head commits:** `evaluation/impact/prepare-heads.ps1`.
+  - It builds each patch's commit with a temporary index: `read-tree`, `apply --cached`, `write-tree`, `commit-tree` with a fixed author, committer, date and message, and no signature. It then sets `refs/devmind-impact/iNN`.
+  - It never touches the working tree, the real index, HEAD or the branches. The Java app writes to no repository.
+  - SHAs are deterministic: two clones gave the same 14. The dataset (now v2) records them as `headCommit`, and `-Check` compares against it.
+- **Impact module:**
+  - `ImpactApi.report(projectId, AnalysisId)` returns a public `AnalysisReportView`: status, SHAs, changed symbols, recommended tests with reason kinds, untested, findings with evidence ranges, unknowns, warnings and the model run. Enumerated values are names as text, so internal types stay internal.
+  - `RiskAnalysis` (in `analysis_run.summary`) also keeps the model, tokens, latency and cache flag. It's JSON, so there's no migration.
+- **Runner:** `--devmind.evaluation.mode=impact`, with new setting `analysis-timeout` (30m).
+  - It indexes the base and each head through the existing `RevisionPreparation`, then starts each analysis and polls its status.
+  - A case that can't be indexed or analyzed is reported as ERROR, and the run goes on.
+  - `V12` widens `evaluation_run.mode` to IMPACT. Impact datasets have no split, so runs record ALL.
+- **Matcher (`TestMatcher`, defined before any run):**
+  - A recommendation covers a failing `Class#method` when the recommendation's class is that class or one it extends in the head revision (`EXTENDS` edges, up to 5 hops, followed from the failing test's concrete class), and either it is class-level or the method names match (parameters ignored).
+  - Nested classes are compared with `.`.
+- **Metrics (`ImpactScorer`):** micro-averaged over the cases that SUCCEEDED.
+  - Method-level test recall; class-level recall; precision as a lower bound.
+  - Recall by confidence, cumulative (≥ HIGH, ≥ MEDIUM, all).
+  - Recall per case kind.
+  - Changed-symbol precision and recall.
+  - TEST_GAP: flagged when a changed method is untested or there's a TEST_GAP finding, reported on the expected-gap cases and as false alarms on the others.
+  - Findings by basis, latency, tokens and estimated cost.
+- **Review:** the run writes `<report>.review.yaml` with every finding (VERIFIED and INFERRED), to mark `actionable` and `relevant`. `--devmind.evaluation.mode=impact-review-summary` writes `<report>.review.md` with precision per basis.
+- **Tests:** `TestMatcherTest`, `ImpactScorerTest`, `ImpactDatasetValidatorTest` (which also parses and validates the committed dataset and checks its files), `ImpactReviewSummaryTest`, `ImpactEvaluationTest` (indexed fixture revisions, scripted `ImpactApi`, reports, review round trip, V12 row) and two `AnalysisApiTest` cases for `ImpactApi.report`.
+- **Not done here:** the run itself and the review. They need the dev database, the local model and the refs in the owner's clone; the commands are in CLAUDE.md.
+
 ### Exit checklist (from PLAN.md M5)
 - [ ] Edges with provenance; resolution rate recorded
 - [ ] Bounded traversal with cycle, fan-out and node limits; truncation surfaces as unknowns
